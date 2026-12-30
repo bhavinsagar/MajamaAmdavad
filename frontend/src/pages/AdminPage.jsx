@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { api, getCachedProducts } from "../api.js";
 import CatalogListingPanel from "../components/CatalogListingPanel.jsx";
 import DeliveryPartnersTab from "../components/DeliveryPartnersTab.jsx";
 import HeaderProductsTab from "../components/HeaderProductsTab.jsx";
 import RatingsTab from "../components/RatingsTab.jsx";
 import SiteEditorTab from "../components/SiteEditorTab.jsx";
+import { AdminDashboardSkeleton } from "../components/Skeletons.jsx";
 import VisitorAnalyticsTab from "../components/VisitorAnalyticsTab.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 import { formatINR } from "../data/siteConfig.js";
@@ -750,15 +751,38 @@ export default function AdminPage() {
 
   async function loadData(activeToken) {
     if (!activeToken) return;
-    setLoading(true);
+    let hasCached = false;
+    try {
+      const rawOrders = window.sessionStorage.getItem("majama_admin_orders_cache_v1");
+      const cachedProds = getCachedProducts()?.products;
+      if (rawOrders) {
+        const parsedOrders = JSON.parse(rawOrders);
+        if (Array.isArray(parsedOrders)) {
+          setOrders(parsedOrders);
+          hasCached = true;
+        }
+      }
+      if (Array.isArray(cachedProds) && cachedProds.length > 0) {
+        setProducts(cachedProds);
+      }
+    } catch {
+      // ignore cache errors
+    }
+    setLoading(!hasCached);
     setError("");
     try {
       const [ordersRes, productsRes] = await Promise.all([
         api.adminGetOrders(activeToken),
         api.getProducts(),
       ]);
-      setOrders(ordersRes.orders || []);
+      const nextOrders = ordersRes.orders || [];
+      setOrders(nextOrders);
       setProducts(productsRes.products || []);
+      try {
+        window.sessionStorage.setItem("majama_admin_orders_cache_v1", JSON.stringify(nextOrders));
+      } catch {
+        // ignore quota errors
+      }
     } catch (err) {
       if (err.message.toLowerCase().includes("authentication")) {
         handleLogout();
@@ -1255,7 +1279,7 @@ export default function AdminPage() {
           )}
 
           {loading ? (
-            <div className="loading-state">Loading admin data...</div>
+            <AdminDashboardSkeleton />
           ) : tab === "analytics" ? (
             <VisitorAnalyticsTab
               token={token}

@@ -67,3 +67,25 @@ export function OrderSkeleton() {
     </div>
   );
 }
+
+export function AdminDashboardSkeleton() {
+  return (
+    <div style={{ display: "grid", gap: 18 }} aria-busy="true" aria-label="Loading admin dashboard">
+      <div className="admin-kpi-grid">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="admin-kpi-card" style={{ background: "#FFFFFF", border: "1px solid #e2e8f0" }}>
+            <div className="skeleton-shimmer skeleton-line" style={{ width: "55%", height: 12 }} />
+            <div className="skeleton-shimmer skeleton-line" style={{ width: "38%", height: 28, margin: "6px 0" }} />
+            <div className="skeleton-shimmer skeleton-line" style={{ width: "70%", height: 11 }} />
+          </div>
+        ))}
+      </div>
+      <div className="admin-panel-card" style={{ display: "grid", gap: 12 }}>
+        <div className="skeleton-shimmer skeleton-line" style={{ width: "45%", height: 18 }} />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="skeleton-shimmer skeleton-line" style={{ width: "100%", height: 78, borderRadius: 12 }} />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -45,6 +45,8 @@
     .thumb { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
     .thumb button { position: absolute; top: 2px; right: 2px; border: none; border-radius: 999px; background: var(--maroon); color: #fff; width: 20px; height: 20px; font-size: 11px; font-weight: 800; cursor: pointer; }
+    @keyframes skeletonShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .skeleton-shimmer { background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%); background-size: 200% 100%; animation: skeletonShimmer 1.3s ease-in-out infinite; border-radius: 8px; }
   </style>
 </head>
 <body>
@@ -239,7 +241,16 @@
         return;
       }
 
-      if (!state.order) {
+      if (state.loading && !state.order) {
+        content = `
+          <div class="card" style="display:grid;gap:12px;">
+            <div class="skeleton-shimmer" style="width:55%;height:20px;"></div>
+            <div class="skeleton-shimmer" style="width:85%;height:14px;"></div>
+            <div class="skeleton-shimmer" style="width:100%;height:72px;"></div>
+            <div class="skeleton-shimmer" style="width:100%;height:42px;border-radius:10px;"></div>
+          </div>
+        `;
+      } else if (!state.order) {
         content = `
           <form class="card" id="lookupForm">
             <h2 style="font-size:20px;font-weight:800;">${esc(cardTitle)}</h2>

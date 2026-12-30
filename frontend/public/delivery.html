@@ -428,6 +428,27 @@
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
+    }
+
+    @keyframes skeletonShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: skeletonShimmer 1.3s ease-in-out infinite;
+      border-radius: 8px;
+    }
+    .skeleton-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: grid;
+      gap: 10px;
+    }
       z-index: 80;
       max-width: 90%;
       text-align: center;
@@ -681,7 +702,21 @@
 
     async function loadData() {
       if (!state.token) return;
-      state.loading = true;
+      let hasCached = false;
+      try {
+        const cachedRaw = localStorage.getItem("majama_delivery_cache_v1");
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw);
+          if (Array.isArray(cached?.orders)) {
+            state.orders = cached.orders;
+            state.products = Array.isArray(cached.products) ? cached.products : [];
+            hasCached = true;
+          }
+        }
+      } catch {
+        // ignore cache errors
+      }
+      state.loading = !hasCached;
       state.error = "";
       render();
       try {
@@ -693,6 +728,14 @@
           ["shipped", "delivered", "processing"].includes((o.orderStatus || "").toLowerCase()),
         );
         state.products = pRes.products || [];
+        try {
+          localStorage.setItem(
+            "majama_delivery_cache_v1",
+            JSON.stringify({ orders: state.orders, products: state.products }),
+          );
+        } catch {
+          // ignore quota errors
+        }
       } catch (err) {
         if ((err.message || "").toLowerCase().includes("authentication")) {
           state.token = "";
@@ -1169,7 +1212,17 @@
 
       let bodyHtml = "";
       if (state.loading) {
-        bodyHtml = `<div class="empty-box">Loading orders...</div>`;
+        bodyHtml = [0, 1, 2].map(() => `
+          <div class="skeleton-card">
+            <div style="display:flex;justify-content:space-between;gap:10px;">
+              <div class="skeleton-shimmer" style="width:48%;height:16px;"></div>
+              <div class="skeleton-shimmer" style="width:22%;height:16px;"></div>
+            </div>
+            <div class="skeleton-shimmer" style="width:82%;height:13px;"></div>
+            <div class="skeleton-shimmer" style="width:64%;height:13px;"></div>
+            <div class="skeleton-shimmer" style="width:100%;height:38px;border-radius:10px;"></div>
+          </div>
+        `).join("");
       } else if (state.tab === "hisab") {
         const completed = scoped.filter((o) => isOrderDelivered(o));
         const completedByDate = getGroupedByDate(completed);

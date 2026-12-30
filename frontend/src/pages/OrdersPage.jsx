@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import { UserIcon } from "../components/Icons.jsx";
+import { OrderSkeleton } from "../components/Skeletons.jsx";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
 import { isOrderDelivered } from "../utils/deliveryHelpers.js";
 
@@ -192,7 +193,9 @@ export default function OrdersPage() {
             <div>
               <h2 className="account-section-heading">Order history</h2>
 
-              {orders.length === 0 ? (
+              {loading ? (
+                <OrderSkeleton />
+              ) : orders.length === 0 ? (
                 <div className="empty-state" style={{ marginTop: 18 }}>
                   <h3>No orders found</h3>
                   <p>

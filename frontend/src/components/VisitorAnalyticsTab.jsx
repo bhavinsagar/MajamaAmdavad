@@ -943,9 +943,11 @@ export default function VisitorAnalyticsTab({ token, products = [], orders = [],
         </div>
 
         {loading ? (
-          <p className="muted" style={{ padding: "24px 0", textAlign: "center" }}>
-            Loading chart...
-          </p>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: 8, alignItems: "end", height: 170, padding: "12px 8px" }}>
+            {[45, 72, 38, 88, 60, 95, 52, 78, 64, 82, 49, 90].map((h, idx) => (
+              <div key={idx} className="skeleton-shimmer" style={{ height: `${h}%`, borderRadius: "6px 6px 0 0" }} />
+            ))}
+          </div>
         ) : (
           <div
             style={{
