@@ -10,7 +10,7 @@ export default function MarketplaceButtons({ marketplaces = [] }) {
   return (
     <div className="marketplace-box">
       <p className="title">Also available on</p>
-      <p>Prefer shopping on a marketplace? Find Rebikon here too.</p>
+      <p>Prefer shopping on a marketplace? Find Majama Amdavad here too.</p>
       <div className="marketplace-list">
         {marketplaces.map((item) => (
           <a

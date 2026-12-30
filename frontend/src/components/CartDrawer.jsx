@@ -53,7 +53,7 @@ export default function CartDrawer() {
           {items.length === 0 ? (
             <div className="empty-state" style={{ border: "none", background: "transparent" }}>
               <h3>Your cart is empty</h3>
-              <p>Add your favorite Rebikon essentials to get started.</p>
+              <p>Add your favorite Majama Amdavad products to get started.</p>
               <Link
                 to="/products"
                 className="btn btn-primary"

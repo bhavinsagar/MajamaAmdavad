@@ -2791,7 +2791,7 @@ export default function AdminPage() {
                       id="p-name"
                       className="input"
                       required
-                      placeholder="Rebikon Vitamin C Serum"
+                      placeholder="Majama Amdavad Product Name"
                       value={newProduct.name}
                       onChange={(e) => setNewProduct((p) => ({ ...p, name: e.target.value }))}
                     />

@@ -8,7 +8,7 @@ export default function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       className="whatsapp-fab"
-      aria-label="Chat with Rebikon on WhatsApp"
+      aria-label="Chat with Majama Amdavad on WhatsApp"
     >
       <WhatsAppIcon size={26} />
     </a>

@@ -327,7 +327,7 @@ export default function CheckoutPage() {
           key: paymentSession.keyId,
           amount: paymentSession.amountPaise,
           currency: paymentSession.currency,
-          name: "Rebikon Skincare",
+          name: "Majama Amdavad",
           description: `Order ${orderNumber}`,
           order_id: paymentSession.gatewayOrderId,
           prefill: {

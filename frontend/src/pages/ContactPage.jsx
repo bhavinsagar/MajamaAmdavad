@@ -44,17 +44,19 @@ export default function ContactPage() {
             <div>
               <h2 className="panel-title">Social</h2>
               <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <a
-                  href={siteConfig.instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 14 }}
-                >
-                  <span className="icon-box">
-                    <InstagramIcon />
-                  </span>
-                  <span>@rebikoncare</span>
-                </a>
+                {siteConfig.instagram && (
+                  <a
+                    href={siteConfig.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 14 }}
+                  >
+                    <span className="icon-box">
+                      <InstagramIcon />
+                    </span>
+                    <span>@majamaamdavad</span>
+                  </a>
+                )}
                 <a
                   href={siteConfig.whatsapp}
                   target="_blank"

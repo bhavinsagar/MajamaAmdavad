@@ -33,10 +33,10 @@ export default function AboutPage() {
     <>
       <section className="page-hero">
         <div className="container">
-          <p className="eyebrow">About Rebikon</p>
-          <h1 className="page-title">More Than Skincare. It&apos;s a Promise.</h1>
+          <p className="eyebrow">About Majama Amdavad</p>
+          <h1 className="page-title">More Than Products. It&apos;s a Promise.</h1>
           <p className="page-subtitle">
-            Simple, honest, effective skincare made for real people and real routines.
+            Simple, honest, everyday essentials made for real homes and real routines.
           </p>
         </div>
       </section>
@@ -45,22 +45,19 @@ export default function AboutPage() {
         <div className="container about-story-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 18, fontSize: 18, lineHeight: 1.7 }}>
             <p>
-              Rebikon started with one goal: make skincare simple, honest, and
-              effective. We&apos;re a small team obsessed with clean formulas and
-              real results. Every product we make goes through careful quality
-              checks before it reaches you.
+              Majama Amdavad started with one goal: make everyday essentials simple, honest, and
+              reliable. Every product we offer goes through careful quality checks before it reaches you.
             </p>
             <p>
-              We believe great skin doesn&apos;t need ten steps or a complicated
-              routine. It just needs a few products that actually work.
+              We believe great value doesn&apos;t need complication — just products that actually work.
             </p>
           </div>
           <blockquote className="promise-quote">
             <p>
-              “A few products that actually work — that&apos;s all great skin needs.”
+              “A few products that actually work — that&apos;s all you need.”
             </p>
             <footer className="eyebrow" style={{ marginTop: 18 }}>
-              The Rebikon Promise
+              The Majama Amdavad Promise
             </footer>
           </blockquote>
         </div>
@@ -103,29 +100,27 @@ export default function AboutPage() {
       <section className="section section-surface border-bottom">
         <div className="container founder-grid">
           <figure className="founder-photo">
-            <img src="/about/founder.jpg" alt="Ritul Patel, Founder and CEO of Rebikon" />
+            <img src="/about/founder.jpg" alt="Founder of Majama Amdavad" />
             <figcaption className="founder-caption">
               <strong className="font-display" style={{ fontSize: 28, display: "block", fontWeight: 500 }}>
-                Ritul Patel
+                Majama Amdavad
               </strong>
               <span style={{ fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.8 }}>
-                Founder and CEO
+                Ahmedabad, Gujarat
               </span>
             </figcaption>
           </figure>
 
           <div>
             <p className="eyebrow">Our Story</p>
-            <h2 className="section-title">Meet the Founder</h2>
+            <h2 className="section-title">Meet Majama Amdavad</h2>
             <p className="page-subtitle">
-              The vision behind Rebikon: honest formulas, everyday routines, and skincare people can trust.
+              The vision behind Majama Amdavad: honest quality, everyday essentials, and service people can trust.
             </p>
             <div style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 14, lineHeight: 1.75, color: "var(--ink-soft)" }}>
               <p>
-                At just 21, he started Rebikon with a simple belief: good skin
-                deserves genuine care, not a complicated routine. What began as a
-                personal passion for skincare grew into a mission to build products
-                people can actually trust.
+                Majama Amdavad started with a simple belief: customers deserve genuine quality,
+                fair prices, and fast Cash on Delivery service they can count on.
               </p>
               <p>
                 Every formula carries the same care he would want for the people
