@@ -4102,3 +4102,103 @@ body.admin-app-mode .form-error {
     font-size: 14px;
   }
 }
+
+/* Shimmer Skeleton Loading UI */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #eef2f7 25%, #f8fafc 50%, #eef2f7 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.35s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+.skeleton-card {
+  pointer-events: none;
+  border: 1px solid #e2e8f0;
+}
+
+.skeleton-card-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 10px 10px 0 0;
+}
+
+.skeleton-card-body {
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.skeleton-spotlight {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: center;
+  padding: 22px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.skeleton-spotlight-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+}
+
+.skeleton-spotlight-body {
+  display: grid;
+  gap: 12px;
+}
+
+.skeleton-pdp-gallery {
+  display: grid;
+  gap: 12px;
+}
+
+.skeleton-pdp-main {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+}
+
+.skeleton-pdp-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.skeleton-pdp-thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+}
+
+.skeleton-pdp-info {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.skeleton-pdp-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .skeleton-spotlight {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 14px;
+  }
+}

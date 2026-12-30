@@ -6,6 +6,7 @@ import HeaderProductsTab from "../components/HeaderProductsTab.jsx";
 import RatingsTab from "../components/RatingsTab.jsx";
 import SiteEditorTab from "../components/SiteEditorTab.jsx";
 import VisitorAnalyticsTab from "../components/VisitorAnalyticsTab.jsx";
+import NotFoundPage from "./NotFoundPage.jsx";
 import { formatINR } from "../data/siteConfig.js";
 import { saveSiteSettings, useSiteSettings } from "../hooks/useSiteSettings.js";
 import { brandConfirm, brandPrompt } from "../utils/brandDialog.js";
@@ -20,6 +21,8 @@ import {
 import { getProductVideoUrl, getYouTubeEmbedUrl } from "../utils/videoHelpers.js";
 
 const ADMIN_TOKEN_KEY = "rebikon_admin_token_v1";
+const ADMIN_UNLOCK_KEY = "majama_admin_unlocked_v1";
+const ADMIN_ACCESS_KEY = "majama7359";
 
 const ORDER_STATUSES = [
   "payment_pending",
@@ -206,12 +209,32 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const [adminUnlocked, setAdminUnlocked] = useState(() => {
+    try {
+      const key = new URLSearchParams(window.location.search).get("key");
+      if (key === ADMIN_ACCESS_KEY) {
+        window.localStorage.setItem(ADMIN_UNLOCK_KEY, "1");
+        window.history.replaceState({}, "", "/admin");
+        return true;
+      }
+      if (window.localStorage.getItem(ADMIN_UNLOCK_KEY) === "1") return true;
+      if (window.localStorage.getItem(ADMIN_TOKEN_KEY)) return true;
+    } catch {
+      // ignore
+    }
+    return false;
+  });
+
   useEffect(() => {
+    if (!adminUnlocked && !token) {
+      document.body.classList.remove("admin-app-mode");
+      return undefined;
+    }
     document.body.classList.add("admin-app-mode");
     return () => {
       document.body.classList.remove("admin-app-mode");
     };
-  }, []);
+  }, [adminUnlocked, token]);
 
   const siteSettings = useSiteSettings();
   const categories = Array.isArray(siteSettings.categories)
@@ -776,9 +799,11 @@ export default function AdminPage() {
 
   function handleLogout() {
     setToken("");
+    setAdminUnlocked(false);
     setOrders([]);
     try {
       window.localStorage.removeItem(ADMIN_TOKEN_KEY);
+      window.localStorage.removeItem(ADMIN_UNLOCK_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -1048,6 +1073,10 @@ export default function AdminPage() {
     } catch (err) {
       setError(err.message);
     }
+  }
+
+  if (!token && !adminUnlocked) {
+    return <NotFoundPage />;
   }
 
   if (!token) {

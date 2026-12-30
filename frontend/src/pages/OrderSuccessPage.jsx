@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api.js";
+import { OrderSkeleton } from "../components/Skeletons.jsx";
 import { formatINR } from "../data/siteConfig.js";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
@@ -42,7 +43,7 @@ export default function OrderSuccessPage() {
     return (
       <section className="page-hero">
         <div className="container">
-          <div className="loading-state">Loading your order receipt...</div>
+          <OrderSkeleton />
         </div>
       </section>
     );

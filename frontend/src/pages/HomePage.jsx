@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api.js";
+import { api, getCachedProducts, getCachedReviews } from "../api.js";
 import FeaturedSpotlight from "../components/FeaturedSpotlight.jsx";
 import HeroSlider from "../components/HeroSlider.jsx";
 import { resolveTrustIconComponent, SparkleIcon } from "../components/Icons.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import ReviewsCarousel from "../components/ReviewsCarousel.jsx";
+import { ProductGridSkeleton, SpotlightSkeleton } from "../components/Skeletons.jsx";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
 function pickSpotlightProducts(products, cfg, fallbackIndex) {
@@ -39,32 +40,44 @@ function pickProductList(products, slugs, fallbackList) {
 
 export default function HomePage() {
   const settings = useSiteSettings();
-  const [products, setProducts] = useState([]);
-  const [reviews, setReviews] = useState([]);
+  const initialCachedProducts = getCachedProducts()?.products || [];
+  const initialCachedReviews = getCachedReviews()?.reviews || [];
+  const [products, setProducts] = useState(initialCachedProducts);
+  const [reviews, setReviews] = useState(initialCachedReviews);
   const [ingredients, setIngredients] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(initialCachedProducts.length === 0);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let mounted = true;
-    async function load() {
-      try {
-        const [pRes, rRes, iRes] = await Promise.all([
-          api.getProducts(),
-          api.getReviews(),
-          api.getIngredients(),
-        ]);
+    api
+      .getProducts()
+      .then((pRes) => {
         if (!mounted) return;
         setProducts(pRes.products || []);
-        setReviews(rRes.reviews || []);
-        setIngredients(iRes.ingredients || []);
-      } catch (err) {
-        if (mounted) setError(err.message);
-      } finally {
+        setError("");
+      })
+      .catch((err) => {
+        if (mounted && initialCachedProducts.length === 0) setError(err.message);
+      })
+      .finally(() => {
         if (mounted) setLoading(false);
-      }
-    }
-    load();
+      });
+
+    api
+      .getReviews()
+      .then((rRes) => {
+        if (mounted) setReviews(rRes.reviews || []);
+      })
+      .catch(() => {});
+
+    api
+      .getIngredients()
+      .then((iRes) => {
+        if (mounted) setIngredients(iRes.ingredients || []);
+      })
+      .catch(() => {});
+
     return () => {
       mounted = false;
     };
@@ -167,7 +180,7 @@ export default function HomePage() {
             </div>
 
             {loading ? (
-              <div className="loading-state">Loading products...</div>
+              <ProductGridSkeleton count={4} />
             ) : error ? (
               <div className="form-error">
                 {error} — Make sure the FastAPI backend and MongoDB are running.
@@ -200,7 +213,7 @@ export default function HomePage() {
             </div>
 
             {loading ? (
-              <div className="loading-state">Loading specials...</div>
+              <SpotlightSkeleton />
             ) : error ? (
               <div className="form-error">
                 {error} — Make sure the FastAPI backend and MongoDB are running.

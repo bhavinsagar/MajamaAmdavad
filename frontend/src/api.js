@@ -1,4 +1,55 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const PRODUCTS_CACHE_KEY = "majama_products_cache_v1";
+const REVIEWS_CACHE_KEY = "majama_reviews_cache_v1";
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+let inFlightProducts = null;
+let inFlightReviews = null;
+
+function readCache(key) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(key, data) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // Ignore storage quota errors (e.g. if many large base64 images exceed localStorage)
+  }
+}
+
+export function invalidateCatalogCache() {
+  inFlightProducts = null;
+  try {
+    window.localStorage.removeItem(PRODUCTS_CACHE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function getCachedProducts() {
+  const entry = readCache(PRODUCTS_CACHE_KEY);
+  return entry?.data || null;
+}
+
+export function getCachedProduct(slug) {
+  const cached = getCachedProducts();
+  const list = cached?.products || [];
+  return list.find((p) => p.slug === slug) || null;
+}
+
+export function getCachedReviews() {
+  const entry = readCache(REVIEWS_CACHE_KEY);
+  return entry?.data || null;
+}
 
 async function request(path, options = {}) {
   const { headers, ...restOptions } = options;
@@ -31,10 +82,44 @@ async function request(path, options = {}) {
 
 export const api = {
   health: () => request("/api/health"),
-  getProducts: () => request("/api/products"),
+  getProducts: async ({ force = false } = {}) => {
+    const cached = !force ? readCache(PRODUCTS_CACHE_KEY) : null;
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS && !inFlightProducts) {
+      return cached.data;
+    }
+    if (!inFlightProducts) {
+      inFlightProducts = request("/api/products")
+        .then((res) => {
+          writeCache(PRODUCTS_CACHE_KEY, res);
+          return res;
+        })
+        .finally(() => {
+          inFlightProducts = null;
+        });
+    }
+    return inFlightProducts;
+  },
   getProduct: (slug) => request(`/api/products/${encodeURIComponent(slug)}`),
-  getReviews: (product) =>
-    request(product ? `/api/reviews?product=${encodeURIComponent(product)}` : "/api/reviews"),
+  getReviews: async (product) => {
+    if (product) {
+      return request(`/api/reviews?product=${encodeURIComponent(product)}`);
+    }
+    const cached = readCache(REVIEWS_CACHE_KEY);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS && !inFlightReviews) {
+      return cached.data;
+    }
+    if (!inFlightReviews) {
+      inFlightReviews = request("/api/reviews")
+        .then((res) => {
+          writeCache(REVIEWS_CACHE_KEY, res);
+          return res;
+        })
+        .finally(() => {
+          inFlightReviews = null;
+        });
+    }
+    return inFlightReviews;
+  },
   getIngredients: () => request("/api/ingredients"),
   createOrder: (payload) =>
     request("/api/orders", { method: "POST", body: JSON.stringify(payload) }),
@@ -73,22 +158,30 @@ export const api = {
       headers: { "X-Admin-Token": token },
       body: JSON.stringify(payload),
     }),
-  adminCreateProduct: (token, payload) =>
-    request("/api/admin/products", {
+  adminCreateProduct: async (token, payload) => {
+    const res = await request("/api/admin/products", {
       method: "POST",
       headers: { "X-Admin-Token": token },
       body: JSON.stringify(payload),
-    }),
-  adminUpdateProduct: (token, slug, payload) =>
-    request(`/api/admin/products/${encodeURIComponent(slug)}`, {
+    });
+    invalidateCatalogCache();
+    return res;
+  },
+  adminUpdateProduct: async (token, slug, payload) => {
+    const res = await request(`/api/admin/products/${encodeURIComponent(slug)}`, {
       method: "PUT",
       headers: { "X-Admin-Token": token },
       body: JSON.stringify(payload),
-    }),
-  adminDeleteProduct: (token, slug) =>
-    request(`/api/admin/products/${encodeURIComponent(slug)}`, {
+    });
+    invalidateCatalogCache();
+    return res;
+  },
+  adminDeleteProduct: async (token, slug) => {
+    const res = await request(`/api/admin/products/${encodeURIComponent(slug)}`, {
       method: "DELETE",
       headers: { "X-Admin-Token": token },
-    }),
+    });
+    invalidateCatalogCache();
+    return res;
+  },
 };
-

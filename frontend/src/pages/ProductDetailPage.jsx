@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api } from "../api.js";
+import { api, getCachedProduct } from "../api.js";
 import MarketplaceButtons from "../components/MarketplaceButtons.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import ProductFaqs from "../components/ProductFaqs.jsx";
 import ProductGallery from "../components/ProductGallery.jsx";
 import ReviewsCarousel from "../components/ReviewsCarousel.jsx";
+import { ProductDetailSkeleton } from "../components/Skeletons.jsx";
 import { useCart } from "../context/CartContext.jsx";
 import { formatINR, getDiscountPercent } from "../data/siteConfig.js";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
@@ -28,7 +29,13 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     let mounted = true;
-    setLoading(true);
+    const cached = getCachedProduct(slug);
+    if (cached) {
+      setProduct(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError("");
     setQuantity(1);
 
@@ -41,7 +48,7 @@ export default function ProductDetailPage() {
         setRelated(res.related || []);
       })
       .catch((err) => {
-        if (mounted) setError(err.message);
+        if (mounted && !cached) setError(err.message);
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -56,7 +63,7 @@ export default function ProductDetailPage() {
     return (
       <section className="pdp-section">
         <div className="container">
-          <div className="loading-state">Loading product details...</div>
+          <ProductDetailSkeleton />
         </div>
       </section>
     );

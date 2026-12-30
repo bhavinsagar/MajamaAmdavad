@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { api } from "../api.js";
+import { api, getCachedProducts } from "../api.js";
 import ProductCard from "../components/ProductCard.jsx";
+import { ProductGridSkeleton } from "../components/Skeletons.jsx";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
 function getProductCategory(product, map) {
@@ -12,8 +13,9 @@ function getProductCategory(product, map) {
 export default function ProductsPage() {
   const settings = useSiteSettings();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialCached = getCachedProducts()?.products || [];
+  const [products, setProducts] = useState(initialCached);
+  const [loading, setLoading] = useState(initialCached.length === 0);
   const [error, setError] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(
     () => searchParams.get("category") || "All",
@@ -27,7 +29,7 @@ export default function ProductsPage() {
         if (mounted) setProducts(res.products || []);
       })
       .catch((err) => {
-        if (mounted) setError(err.message);
+        if (mounted && initialCached.length === 0) setError(err.message);
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -125,7 +127,7 @@ export default function ProductsPage() {
           )}
 
           {loading ? (
-            <div className="loading-state">Loading products...</div>
+            <ProductGridSkeleton count={6} />
           ) : error ? (
             <div className="form-error">{error}</div>
           ) : filteredProducts.length === 0 ? (
