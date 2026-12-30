@@ -203,6 +203,17 @@ export default function AdminPage() {
   const [loginForm, setLoginForm] = useState({ username: "", password: "" });
   const [authError, setAuthError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [forgotStep, setForgotStep] = useState(1);
+  const [forgotChannel, setForgotChannel] = useState("email");
+  const [forgotTarget, setForgotTarget] = useState("");
+  const [forgotOtp, setForgotOtp] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [newPass, setNewPass] = useState("");
+  const [confirmPass, setConfirmPass] = useState("");
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotError, setForgotError] = useState("");
+  const [forgotMsg, setForgotMsg] = useState("");
 
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
@@ -1103,6 +1114,85 @@ export default function AdminPage() {
     return <NotFoundPage />;
   }
 
+  async function handleRequestOtp(e) {
+    e.preventDefault();
+    setForgotError("");
+    setForgotMsg("");
+    setForgotBusy(true);
+    try {
+      const res = await fetch("/api/admin/forgot-password/request-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel: forgotChannel, target: forgotTarget.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not send OTP.");
+      setForgotMsg(data.message || "OTP sent!");
+      setForgotStep(2);
+    } catch (err) {
+      setForgotError(err.message);
+    } finally {
+      setForgotBusy(false);
+    }
+  }
+
+  async function handleVerifyOtp(e) {
+    e.preventDefault();
+    setForgotError("");
+    setForgotBusy(true);
+    try {
+      const res = await fetch("/api/admin/forgot-password/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otp: forgotOtp.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Invalid OTP.");
+      setResetToken(data.resetToken || "");
+      setForgotMsg("Verified! Now enter your new password.");
+      setForgotStep(3);
+    } catch (err) {
+      setForgotError(err.message);
+    } finally {
+      setForgotBusy(false);
+    }
+  }
+
+  async function handleResetPassword(e) {
+    e.preventDefault();
+    setForgotError("");
+    if (newPass.length < 6) {
+      setForgotError("Password must be at least 6 characters.");
+      return;
+    }
+    if (newPass !== confirmPass) {
+      setForgotError("Passwords do not match.");
+      return;
+    }
+    setForgotBusy(true);
+    try {
+      const res = await fetch("/api/admin/forgot-password/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resetToken, newPassword: newPass }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not reset password.");
+      setForgotMode(false);
+      setForgotStep(1);
+      setForgotOtp("");
+      setNewPass("");
+      setConfirmPass("");
+      setResetToken("");
+      setAuthError("");
+      setNotice(data.message || "Password reset! Sign in with your new password.");
+    } catch (err) {
+      setForgotError(err.message);
+    } finally {
+      setForgotBusy(false);
+    }
+  }
+
   if (!token) {
     return (
       <div className="admin-app-login-wrap">
@@ -1114,41 +1204,206 @@ export default function AdminPage() {
               style={{ height: 66, width: "auto", objectFit: "contain", margin: "0 auto 10px" }}
             />
             <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: "#142D4E", fontFamily: "var(--font-body)" }}>
-              Admin App Login
+              {forgotMode ? "Reset Admin Password" : "Admin App Login"}
             </h1>
             <p className="form-note" style={{ marginTop: 4 }}>
-              Sign in to manage orders, delivery partners &amp; store products.
+              {forgotMode
+                ? "2-Step Verification via Email OTP or Mobile Number OTP"
+                : "Sign in to manage orders, delivery partners & store products."}
             </p>
           </div>
-          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            <div className="field">
-              <label htmlFor="admin-user">Username</label>
-              <input
-                id="admin-user"
-                className="input"
-                required
-                value={loginForm.username}
-                onChange={(e) => setLoginForm((p) => ({ ...p, username: e.target.value }))}
-                placeholder="admin"
-              />
+
+          {!forgotMode ? (
+            <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div className="field">
+                <label htmlFor="admin-user">Username</label>
+                <input
+                  id="admin-user"
+                  className="input"
+                  required
+                  value={loginForm.username}
+                  onChange={(e) => setLoginForm((p) => ({ ...p, username: e.target.value }))}
+                  placeholder="admin"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="admin-pass">Password</label>
+                <input
+                  id="admin-pass"
+                  type="password"
+                  className="input"
+                  required
+                  value={loginForm.password}
+                  onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
+                  placeholder="••••••••"
+                />
+              </div>
+              {authError && <div className="form-error">{authError}</div>}
+              {notice && (
+                <div style={{ padding: "8px 12px", borderRadius: 8, background: "#eef2f7", color: "#142D4E", fontSize: 12.5, fontWeight: 700 }}>
+                  {notice}
+                </div>
+              )}
+              <button type="submit" className="btn btn-primary btn-block" style={{ borderRadius: 10 }} disabled={loggingIn}>
+                {loggingIn ? "Signing in..." : "Open Admin App"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotMode(true);
+                  setForgotStep(1);
+                  setForgotError("");
+                  setForgotMsg("");
+                }}
+                style={{
+                  border: "none",
+                  background: "transparent",
+                  color: "#800020",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  padding: "4px 0",
+                }}
+              >
+                Forgot Password? (2-Step OTP)
+              </button>
+            </form>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {forgotStep === 1 && (
+                <form onSubmit={handleRequestOtp} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => { setForgotChannel("email"); setForgotTarget(""); setForgotError(""); }}
+                      style={{
+                        padding: "9px 10px",
+                        borderRadius: 10,
+                        border: forgotChannel === "email" ? "2px solid #800020" : "1px solid #cbd5e1",
+                        background: forgotChannel === "email" ? "#800020" : "#FFFFFF",
+                        color: forgotChannel === "email" ? "#FFFFFF" : "#142D4E",
+                        fontWeight: 700,
+                        fontSize: 12.5,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📧 Email OTP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setForgotChannel("phone"); setForgotTarget(""); setForgotError(""); }}
+                      style={{
+                        padding: "9px 10px",
+                        borderRadius: 10,
+                        border: forgotChannel === "phone" ? "2px solid #800020" : "1px solid #cbd5e1",
+                        background: forgotChannel === "phone" ? "#800020" : "#FFFFFF",
+                        color: forgotChannel === "phone" ? "#FFFFFF" : "#142D4E",
+                        fontWeight: 700,
+                        fontSize: 12.5,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 Mobile OTP
+                    </button>
+                  </div>
+                  <div className="field">
+                    <label>
+                      {forgotChannel === "email"
+                        ? "Enter Registered Admin Email *"
+                        : "Enter Registered 10-Digit Mobile *"}
+                    </label>
+                    <input
+                      className="input"
+                      type={forgotChannel === "email" ? "email" : "tel"}
+                      required
+                      value={forgotTarget}
+                      onChange={(e) => setForgotTarget(e.target.value)}
+                      placeholder={forgotChannel === "email" ? "admin@email.com" : "9876543210"}
+                    />
+                  </div>
+                  {forgotError && <div className="form-error">{forgotError}</div>}
+                  <button type="submit" className="btn btn-primary btn-block" style={{ borderRadius: 10 }} disabled={forgotBusy}>
+                    {forgotBusy ? "Sending OTP..." : "Send 6-Digit OTP →"}
+                  </button>
+                </form>
+              )}
+
+              {forgotStep === 2 && (
+                <form onSubmit={handleVerifyOtp} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {forgotMsg && (
+                    <div style={{ padding: "8px 12px", borderRadius: 8, background: "#eef2f7", color: "#142D4E", fontSize: 12.5, fontWeight: 700 }}>
+                      {forgotMsg}
+                    </div>
+                  )}
+                  <div className="field">
+                    <label>Enter 6-Digit OTP *</label>
+                    <input
+                      className="input"
+                      required
+                      maxLength={6}
+                      inputMode="numeric"
+                      value={forgotOtp}
+                      onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="123456"
+                    />
+                  </div>
+                  {forgotError && <div className="form-error">{forgotError}</div>}
+                  <button type="submit" className="btn btn-primary btn-block" style={{ borderRadius: 10 }} disabled={forgotBusy}>
+                    {forgotBusy ? "Verifying..." : "Verify OTP ✓"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setForgotStep(1); setForgotError(""); }}
+                    style={{ border: "none", background: "transparent", color: "#142D4E", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}
+                  >
+                    ← Change Email / Mobile
+                  </button>
+                </form>
+              )}
+
+              {forgotStep === 3 && (
+                <form onSubmit={handleResetPassword} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  <div className="field">
+                    <label>New Password (min 6 chars) *</label>
+                    <input
+                      type="password"
+                      className="input"
+                      required
+                      minLength={6}
+                      value={newPass}
+                      onChange={(e) => setNewPass(e.target.value)}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                  <div className="field">
+                    <label>Confirm New Password *</label>
+                    <input
+                      type="password"
+                      className="input"
+                      required
+                      minLength={6}
+                      value={confirmPass}
+                      onChange={(e) => setConfirmPass(e.target.value)}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                  {forgotError && <div className="form-error">{forgotError}</div>}
+                  <button type="submit" className="btn btn-primary btn-block" style={{ borderRadius: 10 }} disabled={forgotBusy}>
+                    {forgotBusy ? "Updating..." : "Reset Password & Continue"}
+                  </button>
+                </form>
+              )}
+
+              <button
+                type="button"
+                onClick={() => { setForgotMode(false); setForgotError(""); }}
+                style={{ border: "none", background: "transparent", color: "#800020", fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+              >
+                ← Back to Admin Login
+              </button>
             </div>
-            <div className="field">
-              <label htmlFor="admin-pass">Password</label>
-              <input
-                id="admin-pass"
-                type="password"
-                className="input"
-                required
-                value={loginForm.password}
-                onChange={(e) => setLoginForm((p) => ({ ...p, password: e.target.value }))}
-                placeholder="••••••••"
-              />
-            </div>
-            {authError && <div className="form-error">{authError}</div>}
-            <button type="submit" className="btn btn-primary btn-block" style={{ borderRadius: 10 }} disabled={loggingIn}>
-              {loggingIn ? "Signing in..." : "Open Admin App"}
-            </button>
-          </form>
+          )}
+
           <div style={{ marginTop: 18, textAlign: "center", display: "flex", justifyContent: "center", gap: 16, fontSize: 13 }}>
             <a href="/" style={{ color: "#142D4E", fontWeight: 600 }}>← Back to Store</a>
             <a href="/delivery.html" style={{ color: "#800020", fontWeight: 700 }}>Delivery App ↗</a>

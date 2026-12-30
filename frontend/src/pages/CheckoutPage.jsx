@@ -178,6 +178,20 @@ export default function CheckoutPage() {
       pincode: address.pincode,
       leadSource: "Order Placed",
     });
+    if (customer.email?.includes("@")) {
+      fetch("/api/orders/notify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: customer.email.trim(),
+          name: customer.fullName.trim(),
+          orderNumber,
+          total: Number(activeTotals?.total || 0),
+          items: summaryItems || [],
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    }
     trackFunnelEvent("order_placed", {
       path: "/checkout",
       productSlug: summaryItems?.[0]?.slug || "",

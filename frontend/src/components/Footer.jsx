@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
 import { EmailIcon, InstagramIcon, WhatsAppIcon } from "./Icons.jsx";
@@ -21,7 +22,32 @@ function YouTubeIcon() {
 export default function Footer() {
   const settings = useSiteSettings();
   const f = settings.footer || {};
+  const [subEmail, setSubEmail] = useState("");
+  const [subBusy, setSubBusy] = useState(false);
+  const [subStatus, setSubStatus] = useState("");
   if (f.enabled === false) return null;
+
+  async function handleSubscribe(e) {
+    e.preventDefault();
+    if (!subEmail.trim()) return;
+    setSubBusy(true);
+    setSubStatus("");
+    try {
+      const res = await fetch("/api/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: subEmail.trim(), source: "Footer" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not subscribe.");
+      setSubStatus(data.message || "Subscribed! Check your email for product offers.");
+      setSubEmail("");
+    } catch (err) {
+      setSubStatus(err.message);
+    } finally {
+      setSubBusy(false);
+    }
+  }
 
   const brandName = settings.brandName || "Majama Ahmedabad";
 
@@ -106,6 +132,55 @@ export default function Footer() {
         </div>
 
         <div className="footer-centered-bottom">
+          <form
+            onSubmit={handleSubscribe}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: 8,
+              maxWidth: 440,
+              margin: "0 auto 16px",
+            }}
+          >
+            <input
+              type="email"
+              required
+              placeholder="Enter email for product catalog & offers..."
+              value={subEmail}
+              onChange={(e) => setSubEmail(e.target.value)}
+              style={{
+                flex: "1 1 220px",
+                padding: "9px 12px",
+                borderRadius: 999,
+                border: "1.5px solid #142D4E",
+                fontSize: 13,
+                color: "#142D4E",
+                background: "#FFFFFF",
+              }}
+            />
+            <button
+              type="submit"
+              disabled={subBusy}
+              style={{
+                padding: "9px 18px",
+                borderRadius: 999,
+                border: "none",
+                background: "#800020",
+                color: "#FFFFFF",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              {subBusy ? "Sending..." : "Subscribe →"}
+            </button>
+            {subStatus && (
+              <p style={{ width: "100%", margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: "#142D4E" }}>
+                {subStatus}
+              </p>
+            )}
+          </form>
           <p className="footer-copy-line">
             {f.copyrightText || `© ${new Date().getFullYear()} | ${brandName} |`}
           </p>

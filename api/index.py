@@ -2,9 +2,13 @@ import hashlib
 import json
 import os
 import re
+import secrets
+import smtplib
 import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from pathlib import Path
 from fastapi import Header, HTTPException, Request
 from fastapi.responses import Response
@@ -22,6 +26,7 @@ BOT_UA_RE = re.compile(
     re.IGNORECASE,
 )
 ANALYTICS_SALT = os.getenv("ANALYTICS_SALT", "majama_ahm_secure_visit_salt_v1")
+SITE_URL = os.getenv("SITE_URL", "https://www.majamaamdavad.in").rstrip("/")
 
 
 def _find_token_store(token: str):
@@ -32,6 +37,18 @@ def _find_token_store(token: str):
             val = obj[token]
             safe_val = val if isinstance(val, (str, int, float, bool, dict, list, type(None))) else True
             return attr_name, "dict", safe_val
+    return None, None, None
+
+
+def _inject_token_into_backend(token: str, username: str = "admin"):
+    for attr_name, obj in vars(backend_main).items():
+        upper = attr_name.upper()
+        if ("SESSION" in upper or "TOKEN" in upper) and isinstance(obj, set):
+            obj.add(token)
+            return attr_name, "set", None
+        if ("SESSION" in upper or "TOKEN" in upper) and isinstance(obj, dict):
+            obj[token] = username
+            return attr_name, "dict", username
     return None, None, None
 
 
@@ -55,6 +72,89 @@ def _restore_token_from_db(token: str) -> None:
         pass
 
 
+def _hash_password(password: str, salt: str = "") -> str:
+    use_salt = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), use_salt.encode("utf-8"), 120_000)
+    return f"{use_salt}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    if "$" not in stored:
+        return False
+    salt, expected = stored.split("$", 1)
+    actual = _hash_password(password, salt).split("$", 1)[1]
+    return secrets.compare_digest(actual, expected)
+
+
+def _send_html_email(to_email: str, subject: str, html_body: str, text_body: str = "") -> bool:
+    gmail_user = os.getenv("GMAIL_USER", "").strip()
+    gmail_pass = os.getenv("GMAIL_APP_PASSWORD", "").strip()
+    if not gmail_user or not gmail_pass or not to_email:
+        return False
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = f"Majama Amdavad <{gmail_user}>"
+    msg["To"] = to_email
+    if text_body:
+        msg.attach(MIMEText(text_body, "plain", "utf-8"))
+    msg.attach(MIMEText(html_body, "html", "utf-8"))
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=10) as server:
+            server.login(gmail_user, gmail_pass)
+            server.sendmail(gmail_user, [to_email], msg.as_string())
+        return True
+    except Exception:
+        return False
+
+
+def _build_products_email_html(heading: str, intro: str, products: list, order_block_html: str = "") -> str:
+    cards_html = ""
+    for p in products[:4]:
+        name = str(p.get("name") or "Product")
+        slug = str(p.get("slug") or "")
+        price = int(float(p.get("price") or 0))
+        orig = int(float(p.get("originalPrice") or price))
+        desc = str(p.get("shortDescription") or p.get("tagline") or "")[:110]
+        off_badge = ""
+        if orig > price:
+            pct = round(((orig - price) / orig) * 100)
+            off_badge = f'<span style="background:#800020;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:8px;">{pct}% OFF</span>'
+        mrp_html = f'<span style="color:#64748b;text-decoration:line-through;font-size:13px;margin-left:6px;">₹{orig}</span>' if orig > price else ""
+        cards_html += f"""
+        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:12px;background:#ffffff;">
+          <div style="font-size:16px;font-weight:700;color:#142D4E;margin-bottom:4px;">{name}</div>
+          <div style="font-size:13px;color:#475569;margin-bottom:8px;">{desc}</div>
+          <div style="margin-bottom:10px;">
+            <strong style="font-size:17px;color:#800020;">₹{price}</strong>{mrp_html}{off_badge}
+          </div>
+          <a href="{SITE_URL}/products/{slug}" style="display:inline-block;background:#142D4E;color:#ffffff;text-decoration:none;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:700;">
+            Buy Now (Free Delivery · COD) →
+          </a>
+        </div>
+        """
+
+    return f"""
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#f8fafc;padding:20px;">
+      <div style="background:#142D4E;color:#ffffff;padding:18px 20px;border-radius:12px 12px 0 0;border-bottom:4px solid #800020;">
+        <h1 style="margin:0;font-size:20px;">Majama Amdavad</h1>
+        <p style="margin:4px 0 0;font-size:13px;opacity:0.9;">Free Delivery · Cash on Delivery Available</p>
+      </div>
+      <div style="background:#ffffff;padding:20px;border-radius:0 0 12px 12px;border:1px solid #e2e8f0;border-top:none;">
+        <h2 style="margin:0 0 8px;color:#142D4E;font-size:18px;">{heading}</h2>
+        <p style="margin:0 0 16px;color:#334155;font-size:14px;line-height:1.5;">{intro}</p>
+        {order_block_html}
+        <h3 style="margin:18px 0 10px;color:#800020;font-size:15px;">Shop Our Featured Products</h3>
+        {cards_html}
+        <div style="margin-top:18px;text-align:center;">
+          <a href="{SITE_URL}/products" style="display:inline-block;background:#800020;color:#ffffff;text-decoration:none;padding:11px 22px;border-radius:999px;font-size:13.5px;font-weight:700;">
+            View All Products →
+          </a>
+        </div>
+      </div>
+    </div>
+    """
+
+
 @app.middleware("http")
 async def persist_admin_sessions(request: Request, call_next):
     path = request.url.path
@@ -62,6 +162,51 @@ async def persist_admin_sessions(request: Request, call_next):
 
     if path.startswith("/api/admin/") and path != "/api/admin/login" and token:
         _restore_token_from_db(token)
+
+    # Support password reset stored in MongoDB admin_auth collection
+    if path == "/api/admin/login" and request.method == "POST":
+        body_bytes = await request.body()
+        try:
+            creds = json.loads(body_bytes.decode("utf-8"))
+        except Exception:
+            creds = {}
+        if check_connection():
+            auth_doc = get_db()["admin_auth"].find_one({"_id": "primary"})
+            if auth_doc and auth_doc.get("passwordHash"):
+                req_user = str(creds.get("username") or "").strip()
+                req_pass = str(creds.get("password") or "")
+                expected_user = auth_doc.get("username") or os.getenv("ADMIN_USERNAME", "admin")
+                if req_user == expected_user and _verify_password(req_pass, auth_doc["passwordHash"]):
+                    new_token = secrets.token_urlsafe(32)
+                    attr_name, kind, val = _inject_token_into_backend(new_token, req_user)
+                    get_db()["admin_sessions"].update_one(
+                        {"_id": new_token},
+                        {
+                            "$set": {
+                                "attrName": attr_name,
+                                "kind": kind,
+                                "val": val,
+                                "createdAt": datetime.now(timezone.utc).isoformat(),
+                            }
+                        },
+                        upsert=True,
+                    )
+                    return Response(
+                        content=json.dumps({"token": new_token, "username": req_user}),
+                        status_code=200,
+                        media_type="application/json",
+                    )
+                return Response(
+                    content=json.dumps({"detail": "Invalid admin username or password."}),
+                    status_code=401,
+                    media_type="application/json",
+                )
+
+        # Fallback: rebuild request stream and run backend login
+        async def receive():
+            return {"type": "http.request", "body": body_bytes, "more_body": False}
+
+        request = Request(request.scope, receive)
 
     response = await call_next(request)
 
@@ -99,6 +244,266 @@ async def persist_admin_sessions(request: Request, call_next):
     return response
 
 
+# --- Admin 2-Step Forgot Password OTP Endpoints ---
+def _get_recovery_contacts():
+    env_email = (os.getenv("ADMIN_RECOVERY_EMAIL") or os.getenv("CONTACT_EMAIL") or os.getenv("GMAIL_USER") or "").strip().lower()
+    env_phone = re.sub(r"\D", "", os.getenv("ADMIN_RECOVERY_PHONE", "7359266824"))[-10:]
+    if check_connection():
+        doc = get_db()["admin_auth"].find_one({"_id": "primary"}) or {}
+        return {
+            "email": (doc.get("recoveryEmail") or env_email).strip().lower(),
+            "phone": re.sub(r"\D", "", doc.get("recoveryPhone") or env_phone)[-10:],
+        }
+    return {"email": env_email, "phone": env_phone}
+
+
+@app.post("/api/admin/forgot-password/request-otp")
+async def request_admin_otp(request: Request):
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    channel = str(body.get("channel") or "email").strip().lower()
+    target = str(body.get("target") or "").strip()
+    contacts = _get_recovery_contacts()
+
+    if channel == "email":
+        if not contacts["email"]:
+            raise HTTPException(status_code=400, detail="Admin recovery email is not configured on server.")
+        if target.lower() != contacts["email"]:
+            raise HTTPException(status_code=400, detail="Entered email does not match registered Admin email.")
+    elif channel == "phone":
+        digits = re.sub(r"\D", "", target)[-10:]
+        if len(digits) != 10 or digits != contacts["phone"]:
+            raise HTTPException(status_code=400, detail="Entered mobile number does not match registered Admin number.")
+        target = digits
+    else:
+        raise HTTPException(status_code=400, detail="Choose email or phone.")
+
+    otp = str(secrets.randbelow(900000) + 100000)
+    otp_hash = hashlib.sha256(f"{ANALYTICS_SALT}:{otp}".encode("utf-8")).hexdigest()
+    expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+
+    get_db()["admin_otps"].update_one(
+        {"_id": "active_reset"},
+        {
+            "$set": {
+                "channel": channel,
+                "target": target.lower(),
+                "otpHash": otp_hash,
+                "expiresAt": expires_at,
+                "attempts": 0,
+                "verified": False,
+                "resetToken": "",
+            }
+        },
+        upsert=True,
+    )
+
+    email_html = f"""
+    <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:20px;border:2px solid #142D4E;border-top:6px solid #800020;border-radius:12px;">
+      <h2 style="margin:0 0 8px;color:#142D4E;">Majama Amdavad — Admin Password Reset OTP</h2>
+      <p style="color:#334155;font-size:14px;">Use this 6-digit verification code to reset your Admin password (valid for 10 minutes):</p>
+      <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#800020;background:#f8fafc;padding:14px;text-align:center;border-radius:10px;margin:14px 0;">
+        {otp}
+      </div>
+      <p style="color:#64748b;font-size:12px;">Requested via: {channel.upper()} ({target}). If you did not request this, ignore this email.</p>
+    </div>
+    """
+    target_email = contacts["email"]
+    sent_email = _send_html_email(
+        target_email,
+        f"Majama Amdavad Admin OTP: {otp}",
+        email_html,
+        f"Your Majama Amdavad Admin password reset OTP is: {otp} (valid for 10 minutes).",
+    )
+
+    if channel == "email" and not sent_email:
+        raise HTTPException(status_code=500, detail="Could not send OTP email. Check GMAIL_USER / GMAIL_APP_PASSWORD in Vercel.")
+
+    msg = (
+        "6-digit OTP sent to your Admin email!"
+        if channel == "email"
+        else (
+            "Mobile verified! OTP sent to your Admin recovery email (add SMS gateway key for direct SMS)."
+            if sent_email
+            else "Mobile verified, but email backup failed. Check GMAIL_USER / GMAIL_APP_PASSWORD."
+        )
+    )
+    return {"ok": True, "message": msg}
+
+
+@app.post("/api/admin/forgot-password/verify-otp")
+async def verify_admin_otp(request: Request):
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    otp = str(body.get("otp") or "").strip()
+    doc = get_db()["admin_otps"].find_one({"_id": "active_reset"})
+    if not doc:
+        raise HTTPException(status_code=400, detail="No active OTP found. Please request a new OTP.")
+    if int(doc.get("attempts") or 0) >= 5:
+        raise HTTPException(status_code=400, detail="Too many failed attempts. Request a new OTP.")
+    if datetime.now(timezone.utc).isoformat() > str(doc.get("expiresAt") or ""):
+        raise HTTPException(status_code=400, detail="OTP expired. Please request a new OTP.")
+
+    otp_hash = hashlib.sha256(f"{ANALYTICS_SALT}:{otp}".encode("utf-8")).hexdigest()
+    if not secrets.compare_digest(otp_hash, str(doc.get("otpHash") or "")):
+        get_db()["admin_otps"].update_one({"_id": "active_reset"}, {"$inc": {"attempts": 1}})
+        raise HTTPException(status_code=400, detail="Invalid OTP. Please check and try again.")
+
+    reset_token = secrets.token_urlsafe(32)
+    get_db()["admin_otps"].update_one(
+        {"_id": "active_reset"},
+        {"$set": {"verified": True, "resetToken": reset_token}},
+    )
+    return {"ok": True, "resetToken": reset_token}
+
+
+@app.post("/api/admin/forgot-password/reset")
+async def reset_admin_password(request: Request):
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    reset_token = str(body.get("resetToken") or "").strip()
+    new_password = str(body.get("newPassword") or "")
+    if len(new_password) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters.")
+
+    doc = get_db()["admin_otps"].find_one({"_id": "active_reset"})
+    if not doc or not doc.get("verified") or not secrets.compare_digest(reset_token, str(doc.get("resetToken") or "")):
+        raise HTTPException(status_code=400, detail="Verification expired. Please verify OTP again.")
+
+    username = os.getenv("ADMIN_USERNAME", "admin")
+    get_db()["admin_auth"].update_one(
+        {"_id": "primary"},
+        {
+            "$set": {
+                "username": username,
+                "passwordHash": _hash_password(new_password),
+                "updatedAt": datetime.now(timezone.utc).isoformat(),
+            }
+        },
+        upsert=True,
+    )
+    get_db()["admin_otps"].delete_one({"_id": "active_reset"})
+    get_db()["admin_sessions"].delete_many({})
+    return {"ok": True, "message": "Password reset successfully! Please sign in with your new password."}
+
+
+# --- Subscriber & Order Product-Catalog Emails ---
+@app.post("/api/subscribe")
+async def subscribe_user(request: Request):
+    body = await request.json()
+    email = str(body.get("email") or "").strip().lower()
+    name = str(body.get("name") or "Friend").strip()[:80]
+    source = str(body.get("source") or "Website").strip()[:40]
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+
+    products = []
+    if check_connection():
+        get_db()["subscribers"].update_one(
+            {"_id": email},
+            {
+                "$set": {
+                    "email": email,
+                    "name": name,
+                    "source": source,
+                    "active": True,
+                    "updatedAt": datetime.now(timezone.utc).isoformat(),
+                },
+                "$setOnInsert": {"subscribedAt": datetime.now(timezone.utc).isoformat()},
+            },
+            upsert=True,
+        )
+        products = list(get_db()["products"].find({}, {"_id": 0}).limit(4))
+
+    html = _build_products_email_html(
+        f"Welcome to Majama Amdavad, {name}!",
+        "Thank you for subscribing! Enjoy Free Delivery and Cash on Delivery (COD) across our products below — tap any item to buy directly:",
+        products,
+    )
+    _send_html_email(
+        email,
+        "Welcome to Majama Amdavad — Shop Featured Products (Free Delivery & COD)",
+        html,
+        f"Welcome to Majama Amdavad! Browse and buy our products at {SITE_URL}/products",
+    )
+    return {"ok": True, "message": "Subscribed! Check your email for product details & direct buy links."}
+
+
+@app.post("/api/orders/notify-email")
+async def send_order_confirmation_email(request: Request):
+    body = await request.json()
+    email = str(body.get("email") or "").strip().lower()
+    name = str(body.get("name") or "Customer").strip()[:80]
+    order_number = str(body.get("orderNumber") or "").strip()
+    total = int(float(body.get("total") or 0))
+    items = body.get("items") if isinstance(body.get("items"), list) else []
+
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        return {"ok": False, "skipped": "no_email"}
+
+    products = []
+    if check_connection():
+        get_db()["subscribers"].update_one(
+            {"_id": email},
+            {
+                "$set": {
+                    "email": email,
+                    "name": name,
+                    "source": "Order",
+                    "active": True,
+                    "updatedAt": datetime.now(timezone.utc).isoformat(),
+                },
+                "$setOnInsert": {"subscribedAt": datetime.now(timezone.utc).isoformat()},
+            },
+            upsert=True,
+        )
+        products = list(get_db()["products"].find({}, {"_id": 0}).limit(4))
+
+    items_rows = "".join(
+        f'<li style="margin-bottom:6px;color:#142D4E;"><strong>{str(it.get("name") or "Item")}</strong> × {int(it.get("quantity") or 1)} — ₹{int(float(it.get("price") or 0) * int(it.get("quantity") or 1))}</li>'
+        for it in items
+    )
+    order_block = f"""
+    <div style="background:#eef2f7;border:1.5px solid #142D4E;border-radius:10px;padding:14px;margin-bottom:16px;">
+      <div style="font-size:13px;color:#800020;font-weight:700;">ORDER CONFIRMED · {order_number}</div>
+      <ul style="margin:8px 0;padding-left:18px;font-size:13.5px;">{items_rows}</ul>
+      <div style="font-size:15px;font-weight:800;color:#142D4E;">Total Payable (COD): ₹{total} (Free Delivery)</div>
+      <div style="margin-top:10px;">
+        <a href="{SITE_URL}/orders?query={order_number}" style="display:inline-block;background:#800020;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:700;">
+          Track Your Order →
+        </a>
+      </div>
+    </div>
+    """
+    html = _build_products_email_html(
+        f"Thank you for your order, {name}!",
+        "Your Cash on Delivery order is confirmed. You are also subscribed for Majama Amdavad offers and can buy more items below anytime:",
+        products,
+        order_block,
+    )
+    sent = _send_html_email(
+        email,
+        f"Order Confirmed ({order_number}) — Majama Amdavad",
+        html,
+        f"Your Majama Amdavad order {order_number} (Total ₹{total} COD) is confirmed. Track at {SITE_URL}/orders?query={order_number}",
+    )
+    return {"ok": True, "sent": sent}
+
+
+@app.get("/api/admin/subscribers")
+def list_subscribers(x_admin_token: str = Header(default="")):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    if not check_connection():
+        return {"subscribers": []}
+    docs = list(get_db()["subscribers"].find({}, {"_id": 0}).sort("updatedAt", -1).limit(1000))
+    return {"subscribers": docs}
+
+
+# --- Visitor Analytics Endpoints ---
 def _hash_ip(request: Request) -> str:
     fwd = request.headers.get("x-forwarded-for") or request.headers.get("x-real-ip") or ""
     raw_ip = fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown")
