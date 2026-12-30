@@ -1309,8 +1309,8 @@ export default function AdminPage() {
                   <div className="field">
                     <label>
                       {forgotChannel === "email"
-                        ? "Enter Registered Admin Email *"
-                        : "Enter Registered 10-Digit Mobile *"}
+                        ? "Enter Email for 2-Step OTP *"
+                        : "Enter 10-Digit Mobile Number *"}
                     </label>
                     <input
                       className="input"

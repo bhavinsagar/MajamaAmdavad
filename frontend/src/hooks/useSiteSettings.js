@@ -94,6 +94,13 @@ export function useSiteSettings() {
   const [settings, setSettings] = useState(() => readSiteSettings());
 
   useEffect(() => {
+    const iconHref = settings.logoUrl || "/favicon.ico";
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      link.href = settings.logoUrl || (link.rel === "apple-touch-icon" ? "/apple-touch-icon.png" : iconHref);
+    });
+  }, [settings.logoUrl]);
+
+  useEffect(() => {
     loadRemoteSiteSettings();
 
     function handleCustom(e) {

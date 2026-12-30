@@ -267,14 +267,13 @@ async def request_admin_otp(request: Request):
     contacts = _get_recovery_contacts()
 
     if channel == "email":
-        if not contacts["email"]:
-            raise HTTPException(status_code=400, detail="Admin recovery email is not configured on server.")
-        if target.lower() != contacts["email"]:
-            raise HTTPException(status_code=400, detail="Entered email does not match registered Admin email.")
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", target):
+            raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+        target = target.lower()
     elif channel == "phone":
         digits = re.sub(r"\D", "", target)[-10:]
-        if len(digits) != 10 or digits != contacts["phone"]:
-            raise HTTPException(status_code=400, detail="Entered mobile number does not match registered Admin number.")
+        if len(digits) != 10:
+            raise HTTPException(status_code=400, detail="Please enter a valid 10-digit mobile number.")
         target = digits
     else:
         raise HTTPException(status_code=400, detail="Choose email or phone.")
@@ -288,7 +287,7 @@ async def request_admin_otp(request: Request):
         {
             "$set": {
                 "channel": channel,
-                "target": target.lower(),
+                "target": target,
                 "otpHash": otp_hash,
                 "expiresAt": expires_at,
                 "attempts": 0,
@@ -309,24 +308,32 @@ async def request_admin_otp(request: Request):
       <p style="color:#64748b;font-size:12px;">Requested via: {channel.upper()} ({target}). If you did not request this, ignore this email.</p>
     </div>
     """
-    target_email = contacts["email"]
+    dest_email = target if channel == "email" else contacts["email"]
     sent_email = _send_html_email(
-        target_email,
+        dest_email,
         f"Majama Amdavad Admin OTP: {otp}",
         email_html,
         f"Your Majama Amdavad Admin password reset OTP is: {otp} (valid for 10 minutes).",
     )
+    # Also notify store recovery email if OTP was sent to a different email address
+    if channel == "email" and contacts["email"] and target != contacts["email"]:
+        _send_html_email(
+            contacts["email"],
+            "Security Alert: Admin OTP Requested",
+            f"<p>An Admin password reset OTP was requested for <strong>{target}</strong>.</p>",
+            f"Security Alert: An Admin password reset OTP was requested for {target}.",
+        )
 
     if channel == "email" and not sent_email:
         raise HTTPException(status_code=500, detail="Could not send OTP email. Check GMAIL_USER / GMAIL_APP_PASSWORD in Vercel.")
 
     msg = (
-        "6-digit OTP sent to your Admin email!"
+        f"6-digit OTP sent to {target}!"
         if channel == "email"
         else (
-            "Mobile verified! OTP sent to your Admin recovery email (add SMS gateway key for direct SMS)."
+            f"Mobile {target} accepted! Backup OTP sent to store Admin email (add SMS gateway key for direct SMS)."
             if sent_email
-            else "Mobile verified, but email backup failed. Check GMAIL_USER / GMAIL_APP_PASSWORD."
+            else "Mobile accepted, but email backup failed. Check GMAIL_USER / GMAIL_APP_PASSWORD."
         )
     )
     return {"ok": True, "message": msg}
