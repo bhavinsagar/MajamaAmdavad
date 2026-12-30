@@ -3576,9 +3576,120 @@ export default function AdminPage() {
                   ))}
                 </div>
 
-                <h2 className="panel-title" style={{ marginBottom: 10 }}>
-                  Existing Products
-                </h2>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    marginBottom: 10,
+                  }}
+                >
+                  <h2 className="panel-title" style={{ marginBottom: 0 }}>
+                    Existing Products
+                  </h2>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => {
+                        const blob = new Blob([JSON.stringify(products, null, 2)], {
+                          type: "application/json",
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = "majama-products.json";
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        setNotice(`Exported ${products.length} product(s) to majama-products.json`);
+                      }}
+                    >
+                      ⬇ Export JSON
+                    </button>
+                    <label
+                      className="btn btn-outline btn-sm"
+                      style={{ cursor: "pointer", margin: 0 }}
+                    >
+                      ⬆ Import JSON
+                      <input
+                        type="file"
+                        accept="application/json,.json"
+                        style={{ display: "none" }}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          try {
+                            const text = await file.text();
+                            const list = JSON.parse(text);
+                            if (!Array.isArray(list) || list.length === 0) {
+                              setError("Invalid or empty products JSON file.");
+                              return;
+                            }
+                            const removeDemo = await brandConfirm(
+                              `Import ${list.length} product(s) into this store?\n\nAlso remove any old demo products (facewash, sunscreen, scrub, moisturiser) if present?`,
+                              {
+                                title: "Import Products",
+                                confirmText: "Import & Clean Demo",
+                                cancelText: "Cancel",
+                                danger: false,
+                              },
+                            );
+                            if (!removeDemo) return;
+                            setError("");
+                            let imported = 0;
+                            for (const item of list) {
+                              if (!item?.slug || !item?.name) continue;
+                              const payload = {
+                                slug: item.slug,
+                                sku: item.sku || item.slug,
+                                name: item.name,
+                                tagline: item.tagline || "",
+                                volume: item.volume || "Standard",
+                                price: Number(item.price) || 0,
+                                originalPrice: Number(item.originalPrice || item.price) || 0,
+                                shortDescription: item.shortDescription || "",
+                                description: item.description || "",
+                                listingImage: item.listingImage || item.images?.[0] || "",
+                                images: Array.isArray(item.images) ? item.images : [],
+                                highlights: Array.isArray(item.highlights) ? item.highlights : [],
+                                benefits: Array.isArray(item.benefits) ? item.benefits : [],
+                                keyIngredients: Array.isArray(item.keyIngredients) ? item.keyIngredients : [],
+                                howToUse: Array.isArray(item.howToUse) ? item.howToUse : [],
+                                specs: Array.isArray(item.specs) ? item.specs : [],
+                                badges: Array.isArray(item.badges) ? item.badges : [],
+                                stock: item.stock ?? 50,
+                                featured: Boolean(item.featured),
+                              };
+                              const exists = products.some((p) => p.slug === item.slug);
+                              if (exists) {
+                                await api.adminUpdateProduct(token, item.slug, payload);
+                              } else {
+                                await api.adminCreateProduct(token, payload);
+                              }
+                              imported += 1;
+                            }
+                            for (const demoSlug of ["facewash", "sunscreen", "scrub", "moisturiser"]) {
+                              if (
+                                products.some((p) => p.slug === demoSlug) &&
+                                !list.some((x) => x.slug === demoSlug)
+                              ) {
+                                await api.adminDeleteProduct(token, demoSlug).catch(() => {});
+                              }
+                            }
+                            const refreshed = await api.getProducts();
+                            setProducts(refreshed.products || []);
+                            setNotice(`Imported ${imported} product(s) successfully!`);
+                          } catch (err) {
+                            setError(err.message || "Failed to import products JSON.");
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
 
                 <div style={{ marginBottom: 12 }}>
                   <input
