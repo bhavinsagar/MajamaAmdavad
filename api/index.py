@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import re
 import sys
@@ -6,12 +7,14 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from fastapi import Header, HTTPException, Request
+from fastapi.responses import Response
 
 BACKEND_DIR = str(Path(__file__).resolve().parent.parent / "backend")
 if BACKEND_DIR not in sys.path:
     sys.path.insert(0, BACKEND_DIR)
 
 from database import check_connection, get_db  # noqa: E402
+import main as backend_main  # noqa: E402
 from main import app  # noqa: E402
 
 BOT_UA_RE = re.compile(
@@ -19,6 +22,81 @@ BOT_UA_RE = re.compile(
     re.IGNORECASE,
 )
 ANALYTICS_SALT = os.getenv("ANALYTICS_SALT", "majama_ahm_secure_visit_salt_v1")
+
+
+def _find_token_store(token: str):
+    for attr_name, obj in vars(backend_main).items():
+        if isinstance(obj, set) and token in obj:
+            return attr_name, "set", None
+        if isinstance(obj, dict) and token in obj:
+            val = obj[token]
+            safe_val = val if isinstance(val, (str, int, float, bool, dict, list, type(None))) else True
+            return attr_name, "dict", safe_val
+    return None, None, None
+
+
+def _restore_token_from_db(token: str) -> None:
+    if not token or not check_connection():
+        return
+    try:
+        doc = get_db()["admin_sessions"].find_one({"_id": token})
+        if not doc:
+            return
+        attr_name = doc.get("attrName")
+        kind = doc.get("kind")
+        val = doc.get("val")
+        if attr_name and hasattr(backend_main, attr_name):
+            store = getattr(backend_main, attr_name)
+            if kind == "set" and isinstance(store, set):
+                store.add(token)
+            elif kind == "dict" and isinstance(store, dict) and token not in store:
+                store[token] = val
+    except Exception:
+        pass
+
+
+@app.middleware("http")
+async def persist_admin_sessions(request: Request, call_next):
+    path = request.url.path
+    token = request.headers.get("x-admin-token") or request.headers.get("X-Admin-Token") or ""
+
+    if path.startswith("/api/admin/") and path != "/api/admin/login" and token:
+        _restore_token_from_db(token)
+
+    response = await call_next(request)
+
+    if path == "/api/admin/login" and request.method == "POST" and response.status_code == 200:
+        body_bytes = b""
+        async for chunk in response.body_iterator:
+            body_bytes += chunk
+        try:
+            data = json.loads(body_bytes.decode("utf-8"))
+            issued_token = data.get("token")
+            if issued_token and check_connection():
+                attr_name, kind, val = _find_token_store(issued_token)
+                if attr_name:
+                    get_db()["admin_sessions"].update_one(
+                        {"_id": issued_token},
+                        {
+                            "$set": {
+                                "attrName": attr_name,
+                                "kind": kind,
+                                "val": val,
+                                "createdAt": datetime.now(timezone.utc).isoformat(),
+                            }
+                        },
+                        upsert=True,
+                    )
+        except Exception:
+            pass
+        return Response(
+            content=body_bytes,
+            status_code=response.status_code,
+            headers=dict(response.headers),
+            media_type=response.media_type,
+        )
+
+    return response
 
 
 def _hash_ip(request: Request) -> str:
