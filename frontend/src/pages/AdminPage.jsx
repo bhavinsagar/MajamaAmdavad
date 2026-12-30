@@ -3647,6 +3647,7 @@ export default function AdminPage() {
                                 sku: item.sku || item.slug,
                                 name: item.name,
                                 tagline: item.tagline || "",
+                                benefit: item.benefit || item.tagline || "",
                                 volume: item.volume || "Standard",
                                 price: Number(item.price) || 0,
                                 originalPrice: Number(item.originalPrice || item.price) || 0,
