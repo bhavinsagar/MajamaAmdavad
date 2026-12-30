@@ -257,6 +257,59 @@ def _get_recovery_contacts():
     return {"email": env_email, "phone": env_phone}
 
 
+@app.get("/api/admin/profile")
+def get_admin_profile(x_admin_token: str = Header(default="")):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    contacts = _get_recovery_contacts()
+    username = os.getenv("ADMIN_USERNAME", "admin")
+    if check_connection():
+        doc = get_db()["admin_auth"].find_one({"_id": "primary"}) or {}
+        if doc.get("username"):
+            username = doc["username"]
+    return {
+        "username": username,
+        "recoveryEmail": contacts["email"],
+        "recoveryPhone": contacts["phone"],
+    }
+
+
+@app.put("/api/admin/profile")
+async def update_admin_profile(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    email = str(body.get("recoveryEmail") or "").strip().lower()
+    phone = re.sub(r"\D", "", str(body.get("recoveryPhone") or ""))[-10:]
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        raise HTTPException(status_code=400, detail="Please enter a valid recovery email.")
+    if len(phone) != 10:
+        raise HTTPException(status_code=400, detail="Please enter a valid 10-digit mobile number.")
+
+    get_db()["admin_auth"].update_one(
+        {"_id": "primary"},
+        {
+            "$set": {
+                "recoveryEmail": email,
+                "recoveryPhone": phone,
+                "updatedAt": datetime.now(timezone.utc).isoformat(),
+            }
+        },
+        upsert=True,
+    )
+    return {
+        "ok": True,
+        "recoveryEmail": email,
+        "recoveryPhone": phone,
+        "message": "Admin recovery email & mobile updated!",
+    }
+
+
 @app.post("/api/admin/forgot-password/request-otp")
 async def request_admin_otp(request: Request):
     if not check_connection():
@@ -267,13 +320,17 @@ async def request_admin_otp(request: Request):
     contacts = _get_recovery_contacts()
 
     if channel == "email":
-        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", target):
-            raise HTTPException(status_code=400, detail="Please enter a valid email address.")
-        target = target.lower()
+        if not contacts["email"]:
+            raise HTTPException(status_code=400, detail="Admin recovery email is not set in Admin Profile.")
+        if target.lower() != contacts["email"]:
+            raise HTTPException(status_code=400, detail="Email does not match your fixed Admin Profile recovery email.")
+        target = contacts["email"]
     elif channel == "phone":
         digits = re.sub(r"\D", "", target)[-10:]
-        if len(digits) != 10:
-            raise HTTPException(status_code=400, detail="Please enter a valid 10-digit mobile number.")
+        if not contacts["phone"]:
+            raise HTTPException(status_code=400, detail="Admin recovery mobile is not set in Admin Profile.")
+        if len(digits) != 10 or digits != contacts["phone"]:
+            raise HTTPException(status_code=400, detail="Mobile number does not match your fixed Admin Profile number.")
         target = digits
     else:
         raise HTTPException(status_code=400, detail="Choose email or phone.")

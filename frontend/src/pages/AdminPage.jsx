@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, getCachedProducts } from "../api.js";
+import AdminProfileTab from "../components/AdminProfileTab.jsx";
 import CatalogListingPanel from "../components/CatalogListingPanel.jsx";
 import DeliveryPartnersTab from "../components/DeliveryPartnersTab.jsx";
 import HeaderProductsTab from "../components/HeaderProductsTab.jsx";
@@ -1309,8 +1310,8 @@ export default function AdminPage() {
                   <div className="field">
                     <label>
                       {forgotChannel === "email"
-                        ? "Enter Email for 2-Step OTP *"
-                        : "Enter 10-Digit Mobile Number *"}
+                        ? "Enter Fixed Admin Profile Email *"
+                        : "Enter Fixed 10-Digit Admin Mobile *"}
                     </label>
                     <input
                       className="input"
@@ -1509,6 +1510,13 @@ export default function AdminPage() {
           >
             🎨 Website Editor
           </button>
+          <button
+            type="button"
+            className={`admin-app-nav-btn${tab === "profile" ? " active" : ""}`}
+            onClick={() => setTab("profile")}
+          >
+            👤 Profile
+          </button>
         </div>
       </nav>
 
@@ -1540,6 +1548,14 @@ export default function AdminPage() {
               token={token}
               products={products}
               orders={orders.filter((o) => !(siteSettings.deletedOrderNumbers || []).includes(o.orderNumber))}
+              onNotice={(msg) => {
+                setError("");
+                setNotice(msg);
+              }}
+            />
+          ) : tab === "profile" ? (
+            <AdminProfileTab
+              token={token}
               onNotice={(msg) => {
                 setError("");
                 setNotice(msg);
