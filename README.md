@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rebikon Skincare — Full-Stack Storefront
 
-## Getting Started
+Clean full-stack e-commerce storefront for **Rebikon Skincare**, built with:
+- **Frontend:** React (`.jsx` only) + Vite + Simple Vanilla CSS
+- **Backend:** Python FastAPI
+- **Database:** MongoDB (`pymongo`)
 
-First, run the development server:
+## Features
+- Product catalog, detailed product galleries, ingredients, routine, FAQs, and customer reviews loaded from MongoDB
+- **Add to Cart** with slide-over Cart Drawer, Cart Page, quantity controls, removal, and free shipping indicator (free above ₹499)
+- **Buy Now** express checkout from any product card, hero slide, or product detail page (preserves your existing cart)
+- **Checkout** with contact details, Indian shipping address (state selector & PIN validation), and order notes
+- **Payment Options:**
+  - **Cash on Delivery (COD)** — ₹0 fee, instant confirmation
+  - **Online Payment** — UPI, Credit/Debit Card, and Net Banking (runs in safe demo/test mode by default; supports live Razorpay if keys are set in `backend/.env`)
+- **Order Confirmation & Receipt** (printable) and **Track Orders** lookup by Order ID, email, or mobile number
+- **Contact Form** and **Bulk Order Inquiry** saved to MongoDB (optional Gmail SMTP email notification)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Project Structure
+
+```
+rebikon_website-main/
+├── backend/
+│   ├── main.py              # FastAPI app & REST API endpoints
+│   ├── database.py          # MongoDB connection, indexes & auto-seeding
+│   ├── models.py            # Pydantic validation schemas
+│   ├── seed_data.py         # Rebikon products, reviews & ingredients
+│   ├── requirements.txt     # Python dependencies
+│   └── .env.example         # Environment configuration template
+└── frontend/
+    ├── index.html
+    ├── package.json
+    ├── vite.config.js       # Proxies /api -> http://127.0.0.1:8000
+    ├── public/              # Brand logo, favicons, founder & product images
+    └── src/
+        ├── main.jsx
+        ├── App.jsx
+        ├── api.js
+        ├── context/CartContext.jsx
+        ├── data/siteConfig.js
+        ├── styles/style.css
+        ├── components/      # Reusable JSX components
+        └── pages/           # All page views
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup & Run Locally
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Start MongoDB
+Make sure MongoDB is running locally (`mongodb://localhost:27017`), or use a MongoDB Atlas connection string in `backend/.env`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. Run FastAPI Backend
+```bash
+cd backend
+python -m venv venv
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
 
-## Learn More
+pip install -r requirements.txt
+copy .env.example .env   # (or cp on macOS/Linux) and edit MONGO_URI if needed
+uvicorn main:app --reload --port 8000
+```
+- API Docs: http://127.0.0.1:8000/docs
+- Health Check: http://127.0.0.1:8000/api/health
+- Products and reviews are **automatically seeded** into MongoDB on first startup.
 
-To learn more about Next.js, take a look at the following resources:
+### 3. Run React Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open http://localhost:5173
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Key API Endpoints
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/health` | Server, MongoDB & payment mode status |
+| `GET` | `/api/products` | List all products |
+| `GET` | `/api/products/{slug}` | Single product, reviews & related items |
+| `GET` | `/api/reviews` | All testimonials (optional `?product=slug`) |
+| `GET` | `/api/ingredients` | Homepage featured ingredients |
+| `POST` | `/api/orders` | Create COD or Online order (server-side totals) |
+| `GET` | `/api/orders?query=...` | Search orders by Order ID, email, or phone |
+| `GET` | `/api/orders/{order_ref}` | Fetch a single order receipt |
+| `POST` | `/api/payments/create-order` | Start online payment (demo or Razorpay) |
+| `POST` | `/api/payments/verify` | Verify online payment & confirm order |
+| `POST` | `/api/contact` | Save general inquiry to MongoDB |
+| `POST` | `/api/bulk-inquiry` | Save bulk order inquiry to MongoDB |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> **Note:** In demo payment mode, card numbers and CVV values are **never sent to or stored on the backend**. To enable live Razorpay payments, install `razorpay` and set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `backend/.env`.

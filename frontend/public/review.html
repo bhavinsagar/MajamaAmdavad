@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#142D4E" />
+  <title>Rate Your Order — Majama Ahmedabad</title>
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #142D4E;
+      --maroon: #800020;
+      --bg: #f4f6fa;
+      --white: #FFFFFF;
+      --line: #dbe2ec;
+      --mute: #526074;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Outfit", system-ui, sans-serif; background: var(--bg); color: var(--navy); min-height: 100vh; }
+    .wrap { max-width: 520px; margin: 0 auto; min-height: 100vh; background: var(--bg); padding-bottom: 40px; }
+    .hdr { background: var(--white); border-bottom: 1px solid var(--line); padding: 14px 16px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 10px rgba(20,45,78,0.06); }
+    .hdr img { height: 42px; width: auto; object-fit: contain; }
+    .hdr h1 { font-size: 17px; font-weight: 800; color: var(--navy); }
+    .hdr p { font-size: 11.5px; color: var(--mute); }
+    .body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--white); border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 14px rgba(20,45,78,0.04); }
+    .label { display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+    .input, .textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 14px; color: var(--navy); outline: none; }
+    .input:focus, .textarea:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(20,45,78,0.1); }
+    .btn { width: 100%; border: none; border-radius: 10px; padding: 13px 16px; font-family: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+    .btn-navy { background: var(--navy); color: var(--white); }
+    .btn-maroon { background: var(--maroon); color: var(--white); }
+    .btn-outline { background: var(--white); color: var(--navy); border: 1.5px solid var(--navy); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .stars { display: flex; gap: 8px; }
+    .star-btn { border: 1px solid var(--line); background: #f8fafc; color: #cbd5e1; border-radius: 10px; width: 46px; height: 46px; font-size: 26px; cursor: pointer; line-height: 1; }
+    .star-btn.on { background: #fdf2f4; border-color: var(--maroon); color: var(--maroon); }
+    .err { padding: 10px 12px; border-radius: 10px; background: #fdf2f4; border: 1px solid rgba(128,0,32,0.3); color: var(--maroon); font-size: 13px; font-weight: 600; }
+    .ok { padding: 12px 14px; border-radius: 10px; background: #eef2f7; border: 1.5px solid var(--navy); color: var(--navy); font-size: 13.5px; font-weight: 700; text-align: center; }
+    .prod-head { display: flex; gap: 12px; align-items: center; }
+    .prod-head img { width: 58px; height: 58px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: #f1f5f9; }
+    .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .thumb { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb button { position: absolute; top: 2px; right: 2px; border: none; border-radius: 999px; background: var(--maroon); color: #fff; width: 20px; height: 20px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="app" class="wrap"></div>
+  <script>
+    const SETTINGS_KEY = "site_cms_settings_v1";
+    const params = new URLSearchParams(window.location.search);
+
+    const state = {
+      orderNum: (params.get("order") || "").trim().toUpperCase(),
+      phone: (params.get("phone") || "").replace(/\D/g, "").slice(-10),
+      order: null,
+      loading: false,
+      error: "",
+      drafts: {}, // [slug]: { rating, quote, name, city, customerPhoto, photos: [] }
+      justSubmitted: {},
+    };
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function getSettings() {
+      try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {}; } catch { return {}; }
+    }
+
+    function saveSettings(next) {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      try { window.dispatchEvent(new Event("storage")); } catch {}
+    }
+
+    function isAlreadyRated(orderNumber, productSlug) {
+      const s = getSettings();
+      const list = Array.isArray(s.submittedReviews) ? s.submittedReviews : [];
+      return list.some((r) => r.orderNumber === orderNumber && r.productSlug === productSlug);
+    }
+
+    function isOrderDeliveredLocal(order) {
+      const st = String(order?.orderStatus || "").toLowerCase();
+      if (st === "delivered") return true;
+      const s = getSettings();
+      const rec = s.deliveryPayments?.[order?.orderNumber];
+      return st === "shipped" && (rec?.method === "cash" || rec?.method === "online");
+    }
+
+    function compressImage(file, maxSize = 640, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read file."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image."));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxSize || h > maxSize) {
+              if (w >= h) { h = Math.round((h * maxSize) / w); w = maxSize; }
+              else { w = Math.round((w * maxSize) / h); h = maxSize; }
+            }
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            const ctx = c.getContext("2d");
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function ensureDraft(item) {
+      if (!state.drafts[item.slug]) {
+        state.drafts[item.slug] = {
+          rating: 5,
+          quote: "",
+          name: state.order?.customer?.fullName || "",
+          city: state.order?.address?.city || "Ahmedabad",
+          customerPhoto: "",
+          photos: [],
+        };
+      }
+      return state.drafts[item.slug];
+    }
+
+    async function lookupOrder(e) {
+      if (e) e.preventDefault();
+      const num = state.orderNum.trim().toUpperCase();
+      const ph = state.phone.replace(/\D/g, "").slice(-10);
+      state.error = "";
+      state.order = null;
+      if (!num || ph.length !== 10) {
+        state.error = "Please enter your Order Number and 10-digit Mobile Number.";
+        render();
+        return;
+      }
+      state.loading = true;
+      render();
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(num)}`);
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.order) throw new Error(data?.detail || "Order not found. Check your Order Number.");
+        const ord = data.order;
+        const ordPhone = String(ord.customer?.phone || "").replace(/\D/g, "").slice(-10);
+        if (ordPhone !== ph) {
+          throw new Error("Mobile number does not match this Order Number.");
+        }
+        if (!isOrderDeliveredLocal(ord)) {
+          throw new Error("Rating opens after your order is Delivered! Current status: " + String(ord.orderStatus || "").toUpperCase());
+        }
+        state.order = ord;
+      } catch (err) {
+        state.error = err.message || "Could not load order.";
+      } finally {
+        state.loading = false;
+        render();
+      }
+    }
+
+    function submitProductReview(item) {
+      const d = ensureDraft(item);
+      if (isAlreadyRated(state.order.orderNumber, item.slug)) {
+        state.error = "You have already rated this product for this order.";
+        render();
+        return;
+      }
+      if (!d.quote.trim()) {
+        state.error = "Please write a short review message.";
+        render();
+        return;
+      }
+      const settings = getSettings();
+      const list = Array.isArray(settings.submittedReviews) ? [...settings.submittedReviews] : [];
+      list.unshift({
+        id: `rev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        orderNumber: state.order.orderNumber,
+        productSlug: item.slug,
+        productName: item.name,
+        phone: state.phone,
+        name: (d.name || state.order.customer?.fullName || "Customer").trim(),
+        city: (d.city || state.order.address?.city || "Ahmedabad").trim(),
+        rating: Number(d.rating) || 5,
+        quote: d.quote.trim(),
+        customerPhoto: d.customerPhoto || "",
+        photos: Array.isArray(d.photos) ? d.photos.slice(0, 3) : [],
+        createdAt: new Date().toISOString(),
+        approved: false, // Admin must approve/select before showing on website!
+        showOnHome: true,
+      });
+      settings.submittedReviews = list;
+      try {
+        saveSettings(settings);
+        state.justSubmitted[item.slug] = true;
+        render();
+      } catch {
+        state.error = "Storage full! Please upload fewer or smaller photos.";
+        render();
+      }
+    }
+
+    function render() {
+      const root = document.getElementById("app");
+      const rp = getSettings().reviewPage || {};
+      const headerTitle = rp.headerTitle ?? "Rate & Review";
+      const headerSubtitle = rp.headerSubtitle ?? "Verified Customer Feedback";
+      const cardTitle = rp.cardTitle ?? "⭐ Rate Your Delivered Order";
+      const cardSubtitle = rp.cardSubtitle ?? "Enter your Order Number and Mobile Number to leave a 1-time rating with photos.";
+      const findButtonText = rp.findButtonText ?? "Find My Order →";
+      const backButtonText = rp.backButtonText ?? "← Back to Store";
+      const submitButtonText = rp.submitButtonText ?? "Submit Rating ★";
+      const alreadyRatedText = rp.alreadyRatedText ?? "✓ Thank you! You already rated this product. It will appear on the website after Admin approval.";
+      let content = "";
+
+      if (getSettings().ratingSystemEnabled !== true) {
+        root.innerHTML = `
+          <header class="hdr">
+            <img src="/logo.png" alt="Majama Ahmedabad" />
+            <div>
+              <h1>${esc(headerTitle)}</h1>
+              <p>${esc(headerSubtitle)}</p>
+            </div>
+          </header>
+          <main class="body">
+            <div class="card" style="text-align:center;">
+              <h2 style="font-size:19px;font-weight:800;">Rating is currently turned off</h2>
+              <p style="font-size:13.5px;color:var(--mute);">Thank you for shopping with us! Customer ratings are not open right now.</p>
+              <a href="/" class="btn btn-navy" style="text-align:center;text-decoration:none;">${esc(backButtonText)}</a>
+            </div>
+          </main>
+        `;
+        return;
+      }
+
+      if (!state.order) {
+        content = `
+          <form class="card" id="lookupForm">
+            <h2 style="font-size:20px;font-weight:800;">${esc(cardTitle)}</h2>
+            <p style="font-size:13px;color:var(--mute);">${esc(cardSubtitle)}</p>
+            <div>
+              <label class="label">Order Number</label>
+              <input class="input" id="ordNumInput" required placeholder="e.g. RBK-2026-5DDC1C" value="${esc(state.orderNum)}" />
+            </div>
+            <div>
+              <label class="label">Mobile Number (10 digits)</label>
+              <input class="input" id="ordPhoneInput" required maxlength="10" inputmode="numeric" placeholder="9876543210" value="${esc(state.phone)}" />
+            </div>
+            ${state.error ? `<div class="err">${esc(state.error)}</div>` : ""}
+            <button class="btn btn-navy" type="submit" ${state.loading ? "disabled" : ""}>
+              ${state.loading ? "Checking Order..." : esc(findButtonText)}
+            </button>
+            <a href="/" class="btn btn-outline" style="text-align:center;text-decoration:none;">${esc(backButtonText)}</a>
+          </form>
+        `;
+      } else {
+        const items = state.order.items || [];
+        content = `
+          <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11px;color:var(--mute);font-weight:700;">VERIFIED DELIVERED ORDER</div>
+                <strong style="font-size:16px;">${esc(state.order.orderNumber)}</strong>
+              </div>
+              <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:#142D4E;color:#FFFFFF;">✓ Verified</span>
+            </div>
+          </div>
+
+          ${items.map((item) => {
+            const rated = isAlreadyRated(state.order.orderNumber, item.slug);
+            const d = ensureDraft(item);
+            if (rated) {
+              return `
+                <div class="card">
+                  <div class="prod-head">
+                    ${item.image ? `<img src="${esc(item.image)}" alt="" />` : ""}
+                    <div>
+                      <strong style="font-size:15px;">${esc(item.name)}</strong>
+                      <div style="font-size:12px;color:var(--mute);margin-top:2px;">1-time rating submitted</div>
+                    </div>
+                  </div>
+                  <div class="ok">${esc(alreadyRatedText)}</div>
+                </div>
+              `;
+            }
+            return `
+              <div class="card" data-slug="${esc(item.slug)}">
+                <div class="prod-head">
+                  ${item.image ? `<img src="${esc(item.image)}" alt="" />` : ""}
+                  <div>
+                    <strong style="font-size:15px;">${esc(item.name)}</strong>
+                    <div style="font-size:12px;color:var(--mute);margin-top:2px;">Tap stars to rate (1-time review)</div>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="label">Your Rating *</label>
+                  <div class="stars">
+                    ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star-btn ${d.rating >= n ? "on" : ""}" data-star="${n}" data-slug="${esc(item.slug)}">★</button>`).join("")}
+                  </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <div>
+                    <label class="label">Your Name</label>
+                    <input class="input" data-field="name" data-slug="${esc(item.slug)}" value="${esc(d.name)}" />
+                  </div>
+                  <div>
+                    <label class="label">City</label>
+                    <input class="input" data-field="city" data-slug="${esc(item.slug)}" value="${esc(d.city)}" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="label">Your Experience *</label>
+                  <textarea class="textarea" rows="3" placeholder="How was the product & delivery?" data-field="quote" data-slug="${esc(item.slug)}">${esc(d.quote)}</textarea>
+                </div>
+
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <label class="btn btn-outline" style="width:auto;padding:8px 12px;font-size:12.5px;text-align:center;">
+                    ${d.customerPhoto ? "✓ Change Your Photo" : "Add Your Photo"}
+                    <input type="file" accept="image/*" style="display:none;" data-avatar="${esc(item.slug)}" />
+                  </label>
+                  <label class="btn btn-outline" style="width:auto;padding:8px 12px;font-size:12.5px;text-align:center;">
+                    + Product Photo (${d.photos.length}/3)
+                    <input type="file" accept="image/*" multiple style="display:none;" data-photos="${esc(item.slug)}" />
+                  </label>
+                </div>
+
+                ${(d.customerPhoto || d.photos.length > 0) ? `
+                  <div class="thumbs">
+                    ${d.customerPhoto ? `<div class="thumb" style="border-radius:999px;border:2px solid var(--navy);"><img src="${d.customerPhoto}" alt="You" /><button type="button" data-rm-avatar="${esc(item.slug)}">×</button></div>` : ""}
+                    ${d.photos.map((src, idx) => `<div class="thumb"><img src="${src}" alt="Review" /><button type="button" data-rm-photo="${esc(item.slug)}" data-idx="${idx}">×</button></div>`).join("")}
+                  </div>
+                ` : ""}
+
+                <button type="button" class="btn btn-maroon" data-submit="${esc(item.slug)}">${esc(submitButtonText)}</button>
+              </div>
+            `;
+          }).join("")}
+        `;
+      }
+
+      root.innerHTML = `
+        <header class="hdr">
+          <img src="/logo.png" alt="Majama Ahmedabad" />
+          <div>
+            <h1>${esc(headerTitle)}</h1>
+            <p>${esc(headerSubtitle)}</p>
+          </div>
+        </header>
+        <main class="body">${content}</main>
+      `;
+
+      document.getElementById("lookupForm")?.addEventListener("submit", lookupOrder);
+      document.getElementById("ordNumInput")?.addEventListener("input", (e) => { state.orderNum = e.target.value; });
+      document.getElementById("ordPhoneInput")?.addEventListener("input", (e) => { state.phone = e.target.value.replace(/\D/g, "").slice(0, 10); });
+
+      root.querySelectorAll("[data-star]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const slug = btn.dataset.slug;
+          const it = state.order.items.find((x) => x.slug === slug);
+          if (!it) return;
+          ensureDraft(it).rating = Number(btn.dataset.star);
+          render();
+        });
+      });
+
+      root.querySelectorAll("[data-field]").forEach((el) => {
+        el.addEventListener("input", () => {
+          const slug = el.dataset.slug;
+          const it = state.order.items.find((x) => x.slug === slug);
+          if (!it) return;
+          ensureDraft(it)[el.dataset.field] = el.value;
+        });
+      });
+
+      root.querySelectorAll("[data-avatar]").forEach((inp) => {
+        inp.addEventListener("change", async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const it = state.order.items.find((x) => x.slug === inp.dataset.avatar);
+          if (!it) return;
+          try { ensureDraft(it).customerPhoto = await compressImage(file, 260, 0.75); render(); } catch (err) { state.error = err.message; render(); }
+        });
+      });
+
+      root.querySelectorAll("[data-photos]").forEach((inp) => {
+        inp.addEventListener("change", async (e) => {
+          const files = Array.from(e.target.files || []);
+          const it = state.order.items.find((x) => x.slug === inp.dataset.photos);
+          if (!it || !files.length) return;
+          const d = ensureDraft(it);
+          for (const f of files.slice(0, 3 - d.photos.length)) {
+            try { d.photos.push(await compressImage(f, 560, 0.7)); } catch {}
+          }
+          render();
+        });
+      });
+
+      root.querySelectorAll("[data-rm-avatar]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const it = state.order.items.find((x) => x.slug === btn.dataset.rmAvatar);
+          if (it) { ensureDraft(it).customerPhoto = ""; render(); }
+        });
+      });
+
+      root.querySelectorAll("[data-rm-photo]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const it = state.order.items.find((x) => x.slug === btn.dataset.rmPhoto);
+          if (it) { ensureDraft(it).photos.splice(Number(btn.dataset.idx), 1); render(); }
+        });
+      });
+
+      root.querySelectorAll("[data-submit]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const it = state.order.items.find((x) => x.slug === btn.dataset.submit);
+          if (it) submitProductReview(it);
+        });
+      });
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (!e.key || e.key === SETTINGS_KEY) render();
+    });
+
+    if (state.orderNum && state.phone.length === 10) {
+      lookupOrder();
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>

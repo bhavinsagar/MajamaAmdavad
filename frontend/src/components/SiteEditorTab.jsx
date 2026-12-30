@@ -1,0 +1,2435 @@
+import { useEffect, useState } from "react";
+import { brandConfirm } from "../utils/brandDialog.js";
+import {
+  guessTrustIcon,
+  resolveTrustIconComponent,
+  TRUST_ICON_OPTIONS,
+} from "./Icons.jsx";
+import { api } from "../api.js";
+import {
+  readSiteSettings,
+  resetSiteSettings,
+  saveSiteSettings,
+} from "../hooks/useSiteSettings.js";
+
+function compressReviewPhoto(file, maxSize = 480, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSize || h > maxSize) {
+          if (w >= h) {
+            h = Math.round((h * maxSize) / w);
+            w = maxSize;
+          } else {
+            w = Math.round((w * maxSize) / h);
+            h = maxSize;
+          }
+        }
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL("image/jpeg", quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function SectionCard({ title, subtitle, enabled, onToggle, children }) {
+  return (
+    <div className="panel" style={{ padding: 20 }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 12,
+          flexWrap: "wrap",
+          marginBottom: enabled === false ? 0 : 16,
+          paddingBottom: enabled === false ? 0 : 12,
+          borderBottom: enabled === false ? "none" : "1px solid var(--line)",
+        }}
+      >
+        <div>
+          <h3 className="panel-title" style={{ marginBottom: 4, fontSize: 18 }}>
+            {title}
+          </h3>
+          {subtitle && (
+            <p className="form-note" style={{ margin: 0 }}>
+              {subtitle}
+            </p>
+          )}
+        </div>
+
+        {typeof onToggle === "function" && (
+          <button
+            type="button"
+            onClick={onToggle}
+            className={`btn btn-sm ${enabled ? "btn-primary" : "btn-outline"}`}
+            style={{ minWidth: 118 }}
+          >
+            {enabled ? "Visible ✓" : "Hidden (Removed)"}
+          </button>
+        )}
+      </div>
+
+      {enabled !== false && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const EDITOR_GROUPS = [
+  { id: "topbar", label: "Top Bars & Brand", hint: "Logo name, strip, ticker" },
+  { id: "hero", label: "Hero & Trust", hint: "Banner & badges" },
+  { id: "specials", label: "Home Specials", hint: "Today, Week, Month, New" },
+  { id: "story", label: "Story & Routine", hint: "About & steps" },
+  { id: "reviews", label: "Formulas & CTA", hint: "Ingredients & CTA banner" },
+  { id: "product", label: "Product Page", hint: "Headings & show/hide" },
+  { id: "checkout", label: "Checkout Page", hint: "Form, COD, Online & Delivery" },
+  { id: "footer", label: "Footer", hint: "Address, phone & social" },
+];
+
+export default function SiteEditorTab({ products = [], onNotice }) {
+  const [draft, setDraft] = useState(() => readSiteSettings());
+  const [baseReviews, setBaseReviews] = useState([]);
+  const [baseIngredients, setBaseIngredients] = useState([]);
+  const [dirty, setDirty] = useState(false);
+  const [activeGroup, setActiveGroup] = useState("topbar");
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([
+      api.getReviews().catch(() => ({ reviews: [] })),
+      api.getIngredients().catch(() => ({ ingredients: [] })),
+    ]).then(([rRes, iRes]) => {
+      if (!mounted) return;
+      setBaseReviews(rRes.reviews || []);
+      setBaseIngredients(iRes.ingredients || []);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  function updateSection(sectionKey, patch) {
+    setDraft((prev) => ({
+      ...prev,
+      [sectionKey]: { ...(prev[sectionKey] || {}), ...patch },
+    }));
+    setDirty(true);
+  }
+
+  function toggleHeroProduct(slug) {
+    setDraft((prev) => {
+      const current = Array.isArray(prev.hero?.selectedSlugs)
+        ? prev.hero.selectedSlugs
+        : [];
+      let next;
+      if (current.includes(slug)) {
+        next = current.filter((s) => s !== slug);
+      } else {
+        if (current.length >= 3) return prev;
+        next = [...current, slug];
+      }
+      return {
+        ...prev,
+        hero: { ...(prev.hero || {}), selectedSlugs: next },
+      };
+    });
+    setDirty(true);
+  }
+
+  function updateSlide(slug, patch) {
+    setDraft((prev) => ({
+      ...prev,
+      hero: {
+        ...prev.hero,
+        slides: {
+          ...(prev.hero?.slides || {}),
+          [slug]: {
+            enabled: true,
+            videoUrl: "",
+            eyebrow: "",
+            headlineLine1: "",
+            headlineLine2: "",
+            sub: "",
+            primaryLabel: "",
+            ...(prev.hero?.slides?.[slug] || {}),
+            ...patch,
+          },
+        },
+      },
+    }));
+    setDirty(true);
+  }
+
+  function handleSave() {
+    const saved = saveSiteSettings(draft);
+    setDraft(saved);
+    setDirty(false);
+    onNotice?.(
+      "Website settings saved! All banners, text, and section changes are now live on this browser.",
+    );
+  }
+
+  async function handleReset() {
+    if (
+      !(await brandConfirm(
+        "Reset all banners, headings, reviews, and text back to default?",
+        { title: "Reset Website Settings", confirmText: "Reset" },
+      ))
+    ) {
+      return;
+    }
+    const fresh = resetSiteSettings();
+    setDraft(fresh);
+    setDirty(false);
+    onNotice?.("Website settings reset to default.");
+  }
+
+  const announcementText = (draft.announcement?.items || []).join("\n");
+  const activeReviews = Array.isArray(draft.customReviews)
+    ? draft.customReviews
+    : baseReviews;
+  const activeIngredients = Array.isArray(draft.ingredientsSection?.items)
+    ? draft.ingredientsSection.items
+    : baseIngredients;
+
+  function ensureReviewsEditable() {
+    if (Array.isArray(draft.customReviews)) return draft.customReviews;
+    return baseReviews.map((r) => ({
+      name: r.name || "",
+      city: r.city || "",
+      rating: Number(r.rating) || 5,
+      quote: r.quote || "",
+      product: r.product || "",
+    }));
+  }
+
+  function updateReview(idx, patch) {
+    const list = ensureReviewsEditable().map((item, i) =>
+      i === idx ? { ...item, ...patch } : item,
+    );
+    setDraft((prev) => ({ ...prev, customReviews: list }));
+    setDirty(true);
+  }
+
+  function addReview() {
+    const list = [
+      {
+        name: "Happy Customer",
+        city: "Ahmedabad",
+        rating: 5,
+        quote: "Great quality and fast delivery!",
+        product: products[0]?.slug || "",
+      },
+      ...ensureReviewsEditable(),
+    ];
+    setDraft((prev) => ({ ...prev, customReviews: list }));
+    setDirty(true);
+  }
+
+  function removeReview(idx) {
+    const list = ensureReviewsEditable().filter((_, i) => i !== idx);
+    setDraft((prev) => ({ ...prev, customReviews: list }));
+    setDirty(true);
+  }
+
+  function ensureIngredientsEditable() {
+    if (Array.isArray(draft.ingredientsSection?.items)) {
+      return draft.ingredientsSection.items;
+    }
+    return baseIngredients.map((item) => ({
+      name: item.name || "",
+      description: item.description || "",
+    }));
+  }
+
+  function updateIngredient(idx, patch) {
+    const list = ensureIngredientsEditable().map((item, i) =>
+      i === idx ? { ...item, ...patch } : item,
+    );
+    updateSection("ingredientsSection", { items: list });
+  }
+
+  function addIngredient() {
+    const list = [
+      ...ensureIngredientsEditable(),
+      { name: "New Ingredient", description: "Short description here." },
+    ];
+    updateSection("ingredientsSection", { items: list });
+  }
+
+  function removeIngredient(idx) {
+    const list = ensureIngredientsEditable().filter((_, i) => i !== idx);
+    updateSection("ingredientsSection", { items: list });
+  }
+
+  function toggleSpotlightSlug(sectionKey, slug, max = 3) {
+    setDraft((prev) => {
+      const cfg = prev[sectionKey] || {};
+      const existingList = Array.isArray(cfg.productSlugs) && cfg.productSlugs.length > 0
+        ? cfg.productSlugs
+        : cfg.productSlug
+          ? [cfg.productSlug]
+          : [];
+      let next;
+      if (existingList.includes(slug)) {
+        next = existingList.filter((s) => s !== slug);
+      } else {
+        if (existingList.length >= max) return prev;
+        next = [...existingList, slug];
+      }
+      return {
+        ...prev,
+        [sectionKey]: {
+          ...cfg,
+          productSlugs: next,
+          productSlug: next[0] || "",
+        },
+      };
+    });
+    setDirty(true);
+  }
+
+  function renderSpotlightPicker(sectionKey, fallbackLabel) {
+    const cfg = draft[sectionKey] || {};
+    const selected =
+      Array.isArray(cfg.productSlugs) && cfg.productSlugs.length > 0
+        ? cfg.productSlugs
+        : cfg.productSlug
+          ? [cfg.productSlug]
+          : [];
+
+    return (
+      <div className="field">
+        <label>
+          Select Products (Max 3) — {selected.length} / 3 Selected
+          {selected.length === 0 ? ` (${fallbackLabel})` : ""}
+        </label>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))",
+            gap: 10,
+          }}
+        >
+          {products.map((p) => {
+            const slotIdx = selected.indexOf(p.slug);
+            const checked = slotIdx !== -1;
+            const disabled = !checked && selected.length >= 3;
+            const cover = p.listingImage || p.images?.[0] || "";
+            return (
+              <button
+                key={p.slug}
+                type="button"
+                disabled={disabled}
+                onClick={() => toggleSpotlightSlug(sectionKey, p.slug, 3)}
+                style={{
+                  textAlign: "left",
+                  padding: 10,
+                  borderRadius: 8,
+                  border: checked ? "2px solid #142D4E" : "1px solid var(--line)",
+                  background: checked ? "#eef2f7" : "#FFFFFF",
+                  opacity: disabled ? 0.5 : 1,
+                  cursor: disabled ? "not-allowed" : "pointer",
+                  display: "flex",
+                  gap: 10,
+                  alignItems: "center",
+                }}
+              >
+                <div
+                  style={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: 6,
+                    overflow: "hidden",
+                    border: "1px solid var(--line)",
+                    background: "var(--surface)",
+                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 9,
+                    color: "var(--mute)",
+                  }}
+                >
+                  {cover ? (
+                    <img
+                      src={cover}
+                      alt={p.name}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    "No Img"
+                  )}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: "#142D4E",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {p.name}
+                  </p>
+                  <p style={{ margin: "2px 0 0", fontSize: 11, color: "var(--mute)" }}>
+                    ₹{p.price}
+                  </p>
+                  {checked && (
+                    <span
+                      style={{
+                        display: "inline-block",
+                        marginTop: 3,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: "#142D4E",
+                        color: "#FFFFFF",
+                        padding: "1px 7px",
+                        borderRadius: 999,
+                      }}
+                    >
+                      #{slotIdx + 1} ✓
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  function toggleListSlug(sectionKey, slug) {
+    setDraft((prev) => {
+      const current = Array.isArray(prev[sectionKey]?.productSlugs)
+        ? prev[sectionKey].productSlugs
+        : [];
+      const next = current.includes(slug)
+        ? current.filter((s) => s !== slug)
+        : [...current, slug];
+      return {
+        ...prev,
+        [sectionKey]: { ...(prev[sectionKey] || {}), productSlugs: next },
+      };
+    });
+    setDirty(true);
+  }
+
+  const trustItems = draft.trustBar?.items || [];
+  const routineSteps = draft.routine?.steps || [];
+  const ctaCards = draft.cta?.cards || [];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* Top Save Bar */}
+      <div
+        className="panel"
+        style={{
+          padding: "16px 20px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          flexWrap: "wrap",
+          position: "sticky",
+          top: 12,
+          zIndex: 20,
+          background: "var(--white)",
+          boxShadow: "0 6px 20px rgba(0,0,0,0.06)",
+        }}
+      >
+        <div>
+          <strong style={{ fontSize: 15 }}>
+            Website Content &amp; Banner Editor
+          </strong>
+          <p className="form-note" style={{ margin: 0 }}>
+            Edit any text or click <strong>Visible / Hidden</strong> to remove any banner or section.
+            {dirty ? " (Unsaved changes)" : ""}
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-outline btn-sm"
+          >
+            Preview Site ↗
+          </a>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={handleReset}
+          >
+            Reset Default
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={handleSave}
+          >
+            Save All Changes
+          </button>
+        </div>
+      </div>
+
+      {/* Sticky Left Sidebar + Active Group Content */}
+      <div className="editor-split-layout">
+        <nav className="editor-sidebar" aria-label="Website Editor sections">
+          {EDITOR_GROUPS.map((group) => {
+            const active = activeGroup === group.id;
+            return (
+              <button
+                key={group.id}
+                type="button"
+                className={`editor-nav-btn${active ? " active" : ""}`}
+                onClick={() => setActiveGroup(group.id)}
+              >
+                <strong>{group.label}</strong>
+                <span>{group.hint}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="editor-content-col">
+      {activeGroup === "topbar" && (
+        <>
+      {/* Brand Name */}
+      <SectionCard
+        title="Brand Name"
+        subtitle="Used for logo alt text and accessibility label."
+      >
+        <div className="field">
+          <label htmlFor="se-brand">Brand Name</label>
+          <input
+            id="se-brand"
+            className="input"
+            value={draft.brandName || ""}
+            onChange={(e) => {
+              setDraft((prev) => ({ ...prev, brandName: e.target.value }));
+              setDirty(true);
+            }}
+          />
+        </div>
+      </SectionCard>
+
+      {/* Top Strip */}
+      <SectionCard
+        title="1. Top Blue Strip"
+        subtitle="Very top strip above header (e.g. 5000+ Happy Customers)."
+        enabled={draft.topStrip?.enabled !== false}
+        onToggle={() =>
+          updateSection("topStrip", { enabled: !draft.topStrip?.enabled })
+        }
+      >
+        <div className="field">
+          <label htmlFor="se-topstrip">Top Strip Text</label>
+          <input
+            id="se-topstrip"
+            className="input"
+            value={draft.topStrip?.text || ""}
+            onChange={(e) => updateSection("topStrip", { text: e.target.value })}
+          />
+        </div>
+      </SectionCard>
+
+      {/* Announcement Banner */}
+      <SectionCard
+        title="2. Announcement Banner"
+        subtitle="Light-blue rotating bar above the logo header. Add 1 line per announcement."
+        enabled={draft.announcement?.enabled !== false}
+        onToggle={() =>
+          updateSection("announcement", {
+            enabled: !draft.announcement?.enabled,
+          })
+        }
+      >
+        <div className="field">
+          <label htmlFor="se-announce">Announcement Messages (1 per line)</label>
+          <textarea
+            id="se-announce"
+            className="textarea"
+            rows={4}
+            value={announcementText}
+            onChange={(e) =>
+              updateSection("announcement", {
+                items: e.target.value.split("\n"),
+              })
+            }
+          />
+        </div>
+      </SectionCard>
+
+      {/* Ticker Banner */}
+      <SectionCard
+        title="3. Scrolling Ticker Bar"
+        subtitle="Moving light-blue text strip right below the header."
+        enabled={draft.ticker?.enabled !== false}
+        onToggle={() =>
+          updateSection("ticker", { enabled: !draft.ticker?.enabled })
+        }
+      >
+        <div className="field">
+          <label htmlFor="se-ticker">Ticker Text</label>
+          <textarea
+            id="se-ticker"
+            className="textarea"
+            rows={2}
+            value={draft.ticker?.text || ""}
+            onChange={(e) => updateSection("ticker", { text: e.target.value })}
+          />
+        </div>
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "hero" && (
+        <>
+      {/* Hero Slider */}
+      <SectionCard
+        title="4. Hero Banner Slider (Select up to 3 Products + Video)"
+        subtitle="Only the selected 3 products will appear in the Hero Banner. Add a Video URL (MP4/WebM/YouTube) for any slide."
+        enabled={draft.hero?.enabled !== false}
+        onToggle={() =>
+          updateSection("hero", { enabled: !draft.hero?.enabled })
+        }
+      >
+        <div className="field">
+          <label>
+            Select Hero Slider Products ({(draft.hero?.selectedSlugs || []).length} / 3 selected — leave empty to auto-show first 3)
+          </label>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {products.map((p) => {
+              const selectedList = Array.isArray(draft.hero?.selectedSlugs)
+                ? draft.hero.selectedSlugs
+                : [];
+              const checked = selectedList.includes(p.slug);
+              const disabled = !checked && selectedList.length >= 3;
+              return (
+                <label
+                  key={p.slug}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    border: "1px solid var(--line)",
+                    borderRadius: 6,
+                    background: checked ? "#eef2f7" : "var(--surface)",
+                    opacity: disabled ? 0.55 : 1,
+                    fontSize: 13,
+                    cursor: disabled ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={() => toggleHeroProduct(p.slug)}
+                  />
+                  {p.name}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="form-grid-2">
+          <div className="field">
+            <label htmlFor="se-hero-happy">Happy Customers Text</label>
+            <input
+              id="se-hero-happy"
+              className="input"
+              value={draft.hero?.happyCustomersText || ""}
+              onChange={(e) =>
+                updateSection("hero", { happyCustomersText: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="se-hero-eyebrow">Default Eyebrow (for new products)</label>
+            <input
+              id="se-hero-eyebrow"
+              className="input"
+              value={draft.hero?.defaultEyebrow || ""}
+              onChange={(e) =>
+                updateSection("hero", { defaultEyebrow: e.target.value })
+              }
+            />
+          </div>
+        </div>
+
+        {(Array.isArray(draft.hero?.selectedSlugs) &&
+        draft.hero.selectedSlugs.length > 0
+          ? draft.hero.selectedSlugs
+              .map((slug) => products.find((p) => p.slug === slug))
+              .filter(Boolean)
+          : products.slice(0, 3)
+        ).map((product) => {
+          const slideCfg = draft.hero?.slides?.[product.slug] || {
+            enabled: true,
+          };
+          const isVisible = slideCfg.enabled !== false;
+          return (
+            <div
+              key={product.slug}
+              style={{
+                border: "1px solid var(--line)",
+                padding: 14,
+                borderRadius: 6,
+                background: "var(--surface)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: isVisible ? 10 : 0,
+                  gap: 10,
+                }}
+              >
+                <strong style={{ fontSize: 14 }}>
+                  Slide: {product.name} ({product.slug})
+                </strong>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${isVisible ? "btn-primary" : "btn-outline"}`}
+                  onClick={() =>
+                    updateSlide(product.slug, { enabled: !isVisible })
+                  }
+                >
+                  {isVisible ? "Show Slide ✓" : "Hidden"}
+                </button>
+              </div>
+              {isVisible && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div className="field">
+                    <label style={{ fontSize: 12 }}>
+                      Video URL (Optional — direct .mp4/.webm link or YouTube link)
+                    </label>
+                    <input
+                      className="input"
+                      placeholder="https://example.com/product-video.mp4 or YouTube URL (leave empty for photo)"
+                      value={slideCfg.videoUrl ?? ""}
+                      onChange={(e) =>
+                        updateSlide(product.slug, { videoUrl: e.target.value })
+                      }
+                    />
+                  </div>
+                  <input
+                    className="input"
+                    placeholder="Eyebrow (small uppercase line)"
+                    value={slideCfg.eyebrow ?? ""}
+                    onChange={(e) =>
+                      updateSlide(product.slug, { eyebrow: e.target.value })
+                    }
+                  />
+                  <div className="form-grid-2">
+                    <input
+                      className="input"
+                      placeholder="Headline Line 1"
+                      value={slideCfg.headlineLine1 ?? ""}
+                      onChange={(e) =>
+                        updateSlide(product.slug, {
+                          headlineLine1: e.target.value,
+                        })
+                      }
+                    />
+                    <input
+                      className="input"
+                      placeholder="Headline Line 2"
+                      value={slideCfg.headlineLine2 ?? ""}
+                      onChange={(e) =>
+                        updateSlide(product.slug, {
+                          headlineLine2: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+                  <textarea
+                    className="textarea"
+                    rows={2}
+                    placeholder="Subtitle description"
+                    value={slideCfg.sub ?? ""}
+                    onChange={(e) =>
+                      updateSlide(product.slug, { sub: e.target.value })
+                    }
+                  />
+                  <input
+                    className="input"
+                    placeholder="Primary Button Label (e.g. Shop scrub)"
+                    value={slideCfg.primaryLabel ?? ""}
+                    onChange={(e) =>
+                      updateSlide(product.slug, {
+                        primaryLabel: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </SectionCard>
+
+      {/* Trust Bar */}
+      <SectionCard
+        title="5. Trust / Promise Badges"
+        subtitle="Row of 4 badges right under the hero banner (Natural Ingredients, Cruelty-Free, etc.)."
+        enabled={draft.trustBar?.enabled !== false}
+        onToggle={() =>
+          updateSection("trustBar", { enabled: !draft.trustBar?.enabled })
+        }
+      >
+        {trustItems.map((item, idx) => {
+          const PreviewIcon = resolveTrustIconComponent(item, idx);
+          const selectedIcon = item.icon || "auto";
+          return (
+            <div
+              key={idx}
+              style={{
+                display: "flex",
+                gap: 8,
+                alignItems: "center",
+                flexWrap: "wrap",
+                padding: 8,
+                borderRadius: 10,
+                border: "1px solid var(--line)",
+                background: "#f8fafc",
+              }}
+            >
+              <span
+                title="Icon Preview"
+                style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 8,
+                  border: "1.5px solid #142D4E",
+                  background: "#FFFFFF",
+                  color: "#142D4E",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <PreviewIcon />
+              </span>
+              <input
+                className="input"
+                style={{ flex: "1 1 180px" }}
+                placeholder="Type text (icon matches automatically!)"
+                value={item.label || ""}
+                onChange={(e) => {
+                  const nextLabel = e.target.value;
+                  const next = trustItems.map((it, i) => {
+                    if (i !== idx) return it;
+                    const autoUpdate = !it.icon || it.icon === "auto";
+                    return {
+                      ...it,
+                      label: nextLabel,
+                      ...(autoUpdate ? { icon: "auto" } : {}),
+                    };
+                  });
+                  updateSection("trustBar", { items: next });
+                }}
+              />
+              <select
+                className="select"
+                style={{ width: "auto", minWidth: 175, fontSize: 12.5 }}
+                value={selectedIcon}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const next = trustItems.map((it, i) =>
+                    i === idx ? { ...it, icon: val } : it,
+                  );
+                  updateSection("trustBar", { items: next });
+                }}
+                aria-label="Select badge icon"
+              >
+                {TRUST_ICON_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value === "auto"
+                      ? `Auto (${guessTrustIcon(item.label)})`
+                      : opt.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() =>
+                  updateSection("trustBar", {
+                    items: trustItems.filter((_, i) => i !== idx),
+                  })
+                }
+              >
+                Remove
+              </button>
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          style={{ width: "fit-content" }}
+          onClick={() =>
+            updateSection("trustBar", {
+              items: [...trustItems, { label: "Fast Delivery", icon: "auto" }],
+            })
+          }
+        >
+          + Add Badge
+        </button>
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "specials" && (
+        <>
+      {/* #Today's Special */}
+      <SectionCard
+        title="6. #Today's Special (Select up to 3 Products)"
+        subtitle="Pick 1, 2, or 3 products to showcase with Quantity stepper & Order Now - Cash on Delivery button."
+        enabled={draft.todaySpecial?.enabled !== false}
+        onToggle={() =>
+          updateSection("todaySpecial", {
+            enabled: draft.todaySpecial?.enabled === false,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Heading</label>
+            <input
+              className="input"
+              value={draft.todaySpecial?.title || ""}
+              onChange={(e) =>
+                updateSection("todaySpecial", { title: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Order Button Text</label>
+            <input
+              className="input"
+              value={draft.todaySpecial?.buttonText || ""}
+              onChange={(e) =>
+                updateSection("todaySpecial", { buttonText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        {renderSpotlightPicker("todaySpecial", "Auto: 1st product")}
+      </SectionCard>
+
+      {/* Best Seller Grid */}
+      <SectionCard
+        title="7. Best Seller (Product Grid)"
+        subtitle="4-column Best Seller grid. Select products below (or leave unchecked to show automatically)."
+        enabled={draft.bestsellers?.enabled !== false}
+        onToggle={() =>
+          updateSection("bestsellers", {
+            enabled: !draft.bestsellers?.enabled,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Section Heading</label>
+            <input
+              className="input"
+              value={draft.bestsellers?.title || ""}
+              onChange={(e) =>
+                updateSection("bestsellers", { title: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Bottom Link Text</label>
+            <input
+              className="input"
+              value={draft.bestsellers?.linkText || ""}
+              onChange={(e) =>
+                updateSection("bestsellers", { linkText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label>Optional Subtitle</label>
+          <input
+            className="input"
+            value={draft.bestsellers?.subtitle || ""}
+            onChange={(e) =>
+              updateSection("bestsellers", { subtitle: e.target.value })
+            }
+          />
+        </div>
+        <div className="field">
+          <label>Choose Products ({(draft.bestsellers?.productSlugs || []).length} selected — leave empty for Auto)</label>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {products.map((p) => {
+              const checked = (draft.bestsellers?.productSlugs || []).includes(p.slug);
+              return (
+                <label
+                  key={p.slug}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 10px",
+                    border: "1px solid var(--line)",
+                    borderRadius: 6,
+                    background: checked ? "#eef2f7" : "var(--surface)",
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleListSlug("bestsellers", p.slug)}
+                  />
+                  {p.name}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </SectionCard>
+
+      {/* #This Week Special */}
+      <SectionCard
+        title="8. #This Week Special (Select up to 3 Products)"
+        subtitle="Pick 1, 2, or 3 weekly special products."
+        enabled={draft.weekSpecial?.enabled !== false}
+        onToggle={() =>
+          updateSection("weekSpecial", {
+            enabled: draft.weekSpecial?.enabled === false,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Heading</label>
+            <input
+              className="input"
+              value={draft.weekSpecial?.title || ""}
+              onChange={(e) =>
+                updateSection("weekSpecial", { title: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Order Button Text</label>
+            <input
+              className="input"
+              value={draft.weekSpecial?.buttonText || ""}
+              onChange={(e) =>
+                updateSection("weekSpecial", { buttonText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        {renderSpotlightPicker("weekSpecial", "Auto: 2nd product")}
+      </SectionCard>
+
+      {/* #This Month's Special */}
+      <SectionCard
+        title="9. #This Month's Special (Select up to 3 Products)"
+        subtitle="Pick 1, 2, or 3 monthly special products."
+        enabled={draft.monthSpecial?.enabled !== false}
+        onToggle={() =>
+          updateSection("monthSpecial", {
+            enabled: draft.monthSpecial?.enabled === false,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Heading</label>
+            <input
+              className="input"
+              value={draft.monthSpecial?.title || ""}
+              onChange={(e) =>
+                updateSection("monthSpecial", { title: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Order Button Text</label>
+            <input
+              className="input"
+              value={draft.monthSpecial?.buttonText || ""}
+              onChange={(e) =>
+                updateSection("monthSpecial", { buttonText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        {renderSpotlightPicker("monthSpecial", "Auto: 3rd product")}
+      </SectionCard>
+
+      {/* New Arrival Grid */}
+      <SectionCard
+        title="10. New Arrival (Product Grid)"
+        subtitle="4-column New Arrival grid. Select products below (or leave unchecked to show newest automatically)."
+        enabled={draft.newArrival?.enabled !== false}
+        onToggle={() =>
+          updateSection("newArrival", {
+            enabled: draft.newArrival?.enabled === false,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Section Heading</label>
+            <input
+              className="input"
+              value={draft.newArrival?.title || ""}
+              onChange={(e) =>
+                updateSection("newArrival", { title: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Bottom Link Text</label>
+            <input
+              className="input"
+              value={draft.newArrival?.linkText || ""}
+              onChange={(e) =>
+                updateSection("newArrival", { linkText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label>Choose Products ({(draft.newArrival?.productSlugs || []).length} selected — leave empty for Auto)</label>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {products.map((p) => {
+              const checked = (draft.newArrival?.productSlugs || []).includes(p.slug);
+              return (
+                <label
+                  key={p.slug}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 10px",
+                    border: "1px solid var(--line)",
+                    borderRadius: 6,
+                    background: checked ? "#eef2f7" : "var(--surface)",
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleListSlug("newArrival", p.slug)}
+                  />
+                  {p.name}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      </SectionCard>
+
+      {/* Specials (Extra) */}
+      <SectionCard
+        title="Nowdays Special Section (Optional Extra)"
+        subtitle="Hidden by default now that Today / Week / Month spotlights are active."
+        enabled={draft.specials?.enabled === true}
+        onToggle={() =>
+          updateSection("specials", { enabled: !draft.specials?.enabled })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Eyebrow</label>
+            <input
+              className="input"
+              value={draft.specials?.eyebrow || ""}
+              onChange={(e) => updateSection("specials", { eyebrow: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label>Section Title</label>
+            <input
+              className="input"
+              value={draft.specials?.title || ""}
+              onChange={(e) => updateSection("specials", { title: e.target.value })}
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label>Subtitle</label>
+          <input
+            className="input"
+            value={draft.specials?.subtitle || ""}
+            onChange={(e) => updateSection("specials", { subtitle: e.target.value })}
+          />
+        </div>
+        <div className="field">
+          <label>Right Link Text</label>
+          <input
+            className="input"
+            value={draft.specials?.linkText || ""}
+            onChange={(e) => updateSection("specials", { linkText: e.target.value })}
+          />
+        </div>
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "story" && (
+        <>
+      {/* Our Story */}
+      <SectionCard
+        title="8. Our Story Banner (Black Section)"
+        subtitle="Dark 'Why We Started This' section."
+        enabled={draft.story?.enabled !== false}
+        onToggle={() =>
+          updateSection("story", { enabled: !draft.story?.enabled })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Eyebrow</label>
+            <input
+              className="input"
+              value={draft.story?.eyebrow || ""}
+              onChange={(e) => updateSection("story", { eyebrow: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label>Heading</label>
+            <input
+              className="input"
+              value={draft.story?.title || ""}
+              onChange={(e) => updateSection("story", { title: e.target.value })}
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label>Story Paragraph</label>
+          <textarea
+            className="textarea"
+            rows={3}
+            value={draft.story?.copy || ""}
+            onChange={(e) => updateSection("story", { copy: e.target.value })}
+          />
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Button Text</label>
+            <input
+              className="input"
+              value={draft.story?.buttonText || ""}
+              onChange={(e) =>
+                updateSection("story", { buttonText: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Button Link</label>
+            <input
+              className="input"
+              value={draft.story?.buttonLink || ""}
+              onChange={(e) =>
+                updateSection("story", { buttonLink: e.target.value })
+              }
+            />
+          </div>
+        </div>
+      </SectionCard>
+
+      {/* Build Your Routine */}
+      <SectionCard
+        title="9. Build Your Routine Section"
+        subtitle="4 numbered steps (Cleanse, Exfoliate, Protect, Hydrate)."
+        enabled={draft.routine?.enabled !== false}
+        onToggle={() =>
+          updateSection("routine", { enabled: !draft.routine?.enabled })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Eyebrow</label>
+            <input
+              className="input"
+              value={draft.routine?.eyebrow || ""}
+              onChange={(e) =>
+                updateSection("routine", { eyebrow: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Heading</label>
+            <input
+              className="input"
+              value={draft.routine?.title || ""}
+              onChange={(e) =>
+                updateSection("routine", { title: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        {routineSteps.map((st, idx) => (
+          <div
+            key={idx}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "70px 1fr 1.4fr auto",
+              gap: 8,
+              alignItems: "center",
+            }}
+          >
+            <input
+              className="input"
+              value={st.step || ""}
+              placeholder="01"
+              onChange={(e) => {
+                const next = routineSteps.map((item, i) =>
+                  i === idx ? { ...item, step: e.target.value } : item,
+                );
+                updateSection("routine", { steps: next });
+              }}
+            />
+            <input
+              className="input"
+              value={st.title || ""}
+              placeholder="Step Title"
+              onChange={(e) => {
+                const next = routineSteps.map((item, i) =>
+                  i === idx ? { ...item, title: e.target.value } : item,
+                );
+                updateSection("routine", { steps: next });
+              }}
+            />
+            <input
+              className="input"
+              value={st.detail || ""}
+              placeholder="Step Detail"
+              onChange={(e) => {
+                const next = routineSteps.map((item, i) =>
+                  i === idx ? { ...item, detail: e.target.value } : item,
+                );
+                updateSection("routine", { steps: next });
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() =>
+                updateSection("routine", {
+                  steps: routineSteps.filter((_, i) => i !== idx),
+                })
+              }
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          style={{ width: "fit-content" }}
+          onClick={() =>
+            updateSection("routine", {
+              steps: [
+                ...routineSteps,
+                {
+                  step: String(routineSteps.length + 1).padStart(2, "0"),
+                  title: "New Step",
+                  detail: "Step description",
+                },
+              ],
+            })
+          }
+        >
+          + Add Step
+        </button>
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "reviews" && (
+        <>
+      <div className="panel" style={{ padding: 14, borderLeft: "4px solid #800020", background: "#f6f8fb" }}>
+        <p className="form-note" style={{ margin: 0, color: "#142D4E", fontWeight: 600 }}>
+          ⭐ All Rating &amp; Review controls (ON/OFF, Approvals, Rating Page Text &amp; Review Cards) have moved to the top <strong>⭐ Ratings</strong> tab.
+        </p>
+      </div>
+
+      {/* Ingredients / Formulas */}
+      <SectionCard
+        title="11. Formulas / Ingredients (What's Inside Matters)"
+        subtitle="Edit heading, hide section, or add/edit/delete ingredient cards."
+        enabled={draft.ingredientsSection?.enabled !== false}
+        onToggle={() =>
+          updateSection("ingredientsSection", {
+            enabled: !draft.ingredientsSection?.enabled,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Eyebrow</label>
+            <input
+              className="input"
+              value={draft.ingredientsSection?.eyebrow || ""}
+              onChange={(e) =>
+                updateSection("ingredientsSection", { eyebrow: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Heading</label>
+            <input
+              className="input"
+              value={draft.ingredientsSection?.title || ""}
+              onChange={(e) =>
+                updateSection("ingredientsSection", { title: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        {activeIngredients.map((ing, idx) => (
+          <div
+            key={idx}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 2fr auto",
+              gap: 8,
+              alignItems: "center",
+            }}
+          >
+            <input
+              className="input"
+              placeholder="Ingredient Name"
+              value={ing.name || ""}
+              onChange={(e) => updateIngredient(idx, { name: e.target.value })}
+            />
+            <input
+              className="input"
+              placeholder="Short description"
+              value={ing.description || ""}
+              onChange={(e) =>
+                updateIngredient(idx, { description: e.target.value })
+              }
+            />
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => removeIngredient(idx)}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          style={{ width: "fit-content" }}
+          onClick={addIngredient}
+        >
+          + Add Ingredient
+        </button>
+      </SectionCard>
+
+      {/* Bottom CTA */}
+      <SectionCard
+        title="12. Bottom CTA / Help Section (Above Footer)"
+        subtitle="Edit heading, buttons, and right-side highlight cards."
+        enabled={draft.cta?.enabled !== false}
+        onToggle={() => updateSection("cta", { enabled: !draft.cta?.enabled })}
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Eyebrow</label>
+            <input
+              className="input"
+              value={draft.cta?.eyebrow || ""}
+              onChange={(e) => updateSection("cta", { eyebrow: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label>Heading</label>
+            <input
+              className="input"
+              value={draft.cta?.title || ""}
+              onChange={(e) => updateSection("cta", { title: e.target.value })}
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label>Subtitle</label>
+          <textarea
+            className="textarea"
+            rows={2}
+            value={draft.cta?.subtitle || ""}
+            onChange={(e) => updateSection("cta", { subtitle: e.target.value })}
+          />
+        </div>
+        <div className="form-grid-2">
+          <input
+            className="input"
+            placeholder="Primary Button Text"
+            value={draft.cta?.primaryBtnText || ""}
+            onChange={(e) =>
+              updateSection("cta", { primaryBtnText: e.target.value })
+            }
+          />
+          <input
+            className="input"
+            placeholder="Secondary Button Text"
+            value={draft.cta?.secondaryBtnText || ""}
+            onChange={(e) =>
+              updateSection("cta", { secondaryBtnText: e.target.value })
+            }
+          />
+        </div>
+        <strong style={{ fontSize: 13 }}>Right Side Info Cards</strong>
+        {ctaCards.map((card, idx) => (
+          <div
+            key={idx}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1.6fr auto",
+              gap: 8,
+            }}
+          >
+            <input
+              className="input"
+              placeholder="Card Title"
+              value={card.title || ""}
+              onChange={(e) => {
+                const next = ctaCards.map((c, i) =>
+                  i === idx ? { ...c, title: e.target.value } : c,
+                );
+                updateSection("cta", { cards: next });
+              }}
+            />
+            <input
+              className="input"
+              placeholder="Card Text"
+              value={card.text || ""}
+              onChange={(e) => {
+                const next = ctaCards.map((c, i) =>
+                  i === idx ? { ...c, text: e.target.value } : c,
+                );
+                updateSection("cta", { cards: next });
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() =>
+                updateSection("cta", {
+                  cards: ctaCards.filter((_, i) => i !== idx),
+                })
+              }
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          style={{ width: "fit-content" }}
+          onClick={() =>
+            updateSection("cta", {
+              cards: [...ctaCards, { title: "New Info", text: "Details here." }],
+            })
+          }
+        >
+          + Add Info Card
+        </button>
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "product" && (
+        <>
+      {/* Product Detail Page Default Headings */}
+      <SectionCard
+        title="Product Detail Page Headings (All Products Default)"
+        subtitle="Default section names and Hide/Show toggles for ALL products. Empty sections also auto-hide automatically!"
+      >
+        {[
+          {
+            label: "Why You'll Love It / Key Benefits",
+            hideKey: "hideBenefits",
+            eyeHideKey: "hideBenefitsEyebrow",
+            titleHideKey: "hideBenefitsTitle",
+            eyeKey: "benefitsEyebrow",
+            titleKey: "benefitsTitle",
+            eyeLabel: "Benefits Eyebrow",
+            titleLabel: "Benefits Heading",
+          },
+          {
+            label: "What's Inside / Key Ingredients",
+            hideKey: "hideIngredients",
+            eyeHideKey: "hideIngredientsEyebrow",
+            titleHideKey: "hideIngredientsTitle",
+            eyeKey: "ingredientsEyebrow",
+            titleKey: "ingredientsTitle",
+            eyeLabel: "Ingredients Eyebrow",
+            titleLabel: "Ingredients Heading",
+          },
+          {
+            label: "Your Ritual / How to Use",
+            hideKey: "hideHowToUse",
+            eyeHideKey: "hideHowToUseEyebrow",
+            titleHideKey: "hideHowToUseTitle",
+            eyeKey: "howToUseEyebrow",
+            titleKey: "howToUseTitle",
+            eyeLabel: "How to Use Eyebrow",
+            titleLabel: "How to Use Heading",
+          },
+          {
+            label: "Product Description / Specifications",
+            hideKey: "hideDescription",
+            eyeHideKey: "hideDescriptionTitle",
+            titleHideKey: "hideSpecsTitle",
+            eyeKey: "descriptionTitle",
+            titleKey: "specsTitle",
+            eyeLabel: "Description Heading",
+            titleLabel: "Specifications Heading",
+          },
+          {
+            label: "Reviews / What Our Customers Say",
+            hideKey: "hideReviews",
+            eyeHideKey: "hideReviewsEyebrow",
+            titleHideKey: "hideReviewsTitle",
+            eyeKey: "reviewsEyebrow",
+            titleKey: "reviewsTitle",
+            eyeLabel: "Reviews Eyebrow",
+            titleLabel: "Reviews Heading",
+          },
+        ].map((row) => {
+          const isHidden = Boolean(draft.productPageLabels?.[row.hideKey]);
+          const eyeHidden = Boolean(draft.productPageLabels?.[row.eyeHideKey]);
+          const titleHidden = Boolean(draft.productPageLabels?.[row.titleHideKey]);
+          return (
+            <div
+              key={row.hideKey}
+              style={{
+                border: "1px solid var(--line)",
+                borderRadius: 6,
+                padding: 12,
+                background: isHidden ? "#f9fafb" : "#FFFFFF",
+                display: "flex",
+                flexDirection: "column",
+                gap: 10,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                <strong
+                  style={{
+                    fontSize: 13,
+                    color: isHidden ? "var(--mute)" : "var(--ink)",
+                    textDecoration: isHidden ? "line-through" : "none",
+                  }}
+                >
+                  {row.label}
+                </strong>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${isHidden ? "btn-outline" : "btn-primary"}`}
+                  style={{ minWidth: 112 }}
+                  onClick={() =>
+                    updateSection("productPageLabels", {
+                      [row.hideKey]: !isHidden,
+                    })
+                  }
+                >
+                  {isHidden ? "Section Off" : "Section On ✓"}
+                </button>
+              </div>
+              {!isHidden && (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                    <div className="field" style={{ flex: 1, minWidth: 0 }}>
+                      <label>{row.eyeLabel}</label>
+                      <input
+                        className="input"
+                        disabled={eyeHidden}
+                        style={{ opacity: eyeHidden ? 0.5 : 1 }}
+                        value={draft.productPageLabels?.[row.eyeKey] || ""}
+                        onChange={(e) =>
+                          updateSection("productPageLabels", {
+                            [row.eyeKey]: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${eyeHidden ? "btn-outline" : "btn-primary"}`}
+                      style={{ minWidth: 84, flexShrink: 0 }}
+                      onClick={() =>
+                        updateSection("productPageLabels", {
+                          [row.eyeHideKey]: !eyeHidden,
+                        })
+                      }
+                    >
+                      {eyeHidden ? "Hidden" : "Show ✓"}
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "flex-end" }}>
+                    <div className="field" style={{ flex: 1, minWidth: 0 }}>
+                      <label>{row.titleLabel}</label>
+                      <input
+                        className="input"
+                        disabled={titleHidden}
+                        style={{ opacity: titleHidden ? 0.5 : 1 }}
+                        value={draft.productPageLabels?.[row.titleKey] || ""}
+                        onChange={(e) =>
+                          updateSection("productPageLabels", {
+                            [row.titleKey]: e.target.value,
+                          })
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${titleHidden ? "btn-outline" : "btn-primary"}`}
+                      style={{ minWidth: 84, flexShrink: 0 }}
+                      onClick={() =>
+                        updateSection("productPageLabels", {
+                          [row.titleHideKey]: !titleHidden,
+                        })
+                      }
+                    >
+                      {titleHidden ? "Hidden" : "Show ✓"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "checkout" && (
+        <>
+      {/* Checkout Page Editor */}
+      <SectionCard
+        title="Checkout Page Editor (Contact, Address & Payment)"
+        subtitle="Edit headings, placeholders, Email optional/required/hide, Landmark, Notes, COD & Online Payment options."
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Page Eyebrow</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.eyebrow || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { eyebrow: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Page Title</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.title || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { title: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label>Page Subtitle</label>
+          <input
+            className="input"
+            value={draft.checkoutPage?.subtitle || ""}
+            onChange={(e) =>
+              updateSection("checkoutPage", { subtitle: e.target.value })
+            }
+          />
+        </div>
+
+        <strong style={{ fontSize: 13, marginTop: 6 }}>1. Contact Details</strong>
+        <div className="field">
+          <label>Section Heading</label>
+          <input
+            className="input"
+            value={draft.checkoutPage?.contactHeading || ""}
+            onChange={(e) =>
+              updateSection("checkoutPage", { contactHeading: e.target.value })
+            }
+          />
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Full Name Label</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.fullNameLabel || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { fullNameLabel: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Full Name Placeholder</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.fullNamePlaceholder || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", {
+                  fullNamePlaceholder: e.target.value,
+                })
+              }
+            />
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={draft.checkoutPage?.showEmail !== false}
+              onChange={(e) =>
+                updateSection("checkoutPage", { showEmail: e.target.checked })
+              }
+            />
+            Show Email Field
+          </label>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={Boolean(draft.checkoutPage?.emailRequired)}
+              onChange={(e) =>
+                updateSection("checkoutPage", { emailRequired: e.target.checked })
+              }
+            />
+            Make Email Required
+          </label>
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Email Label</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.emailLabel || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { emailLabel: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Email Placeholder</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.emailPlaceholder || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { emailPlaceholder: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Mobile Label</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.phoneLabel || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { phoneLabel: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Mobile Placeholder</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.phonePlaceholder || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { phonePlaceholder: e.target.value })
+              }
+            />
+          </div>
+        </div>
+
+        <strong style={{ fontSize: 13, marginTop: 6 }}>2. Shipping Address</strong>
+        <div className="field">
+          <label>Section Heading</label>
+          <input
+            className="input"
+            value={draft.checkoutPage?.addressHeading || ""}
+            onChange={(e) =>
+              updateSection("checkoutPage", { addressHeading: e.target.value })
+            }
+          />
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Address Label</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.streetLabel || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { streetLabel: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Address Placeholder</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.streetPlaceholder || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { streetPlaceholder: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={draft.checkoutPage?.showLandmark !== false}
+              onChange={(e) =>
+                updateSection("checkoutPage", { showLandmark: e.target.checked })
+              }
+            />
+            Show Landmark Field
+          </label>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={draft.checkoutPage?.showNotes !== false}
+              onChange={(e) =>
+                updateSection("checkoutPage", { showNotes: e.target.checked })
+              }
+            />
+            Show Delivery Notes Field
+          </label>
+        </div>
+        <div className="field">
+          <label>Allowed States in Dropdown (1 state per line — default: Gujarat only)</label>
+          <textarea
+            className="textarea"
+            rows={3}
+            placeholder={"Gujarat\nMaharashtra\nRajasthan"}
+            value={(Array.isArray(draft.checkoutPage?.allowedStates) &&
+            draft.checkoutPage.allowedStates.length > 0
+              ? draft.checkoutPage.allowedStates
+              : ["Gujarat"]
+            ).join("\n")}
+            onChange={(e) =>
+              updateSection("checkoutPage", {
+                allowedStates: e.target.value.split("\n"),
+              })
+            }
+          />
+          <p className="form-note" style={{ margin: "4px 0 0" }}>
+            Add another state on a new line whenever you want to enable delivery there.
+          </p>
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>PIN Code Label</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.pincodeLabel || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { pincodeLabel: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>PIN Code Placeholder</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.pincodePlaceholder || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", {
+                  pincodePlaceholder: e.target.value,
+                })
+              }
+            />
+          </div>
+        </div>
+
+        <strong style={{ fontSize: 13, marginTop: 6 }}>3. Payment Methods</strong>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Payment Heading</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.paymentHeading || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { paymentHeading: e.target.value })
+              }
+            />
+          </div>
+          <div className="field" style={{ justifyContent: "flex-end" }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={draft.checkoutPage?.showDemoBadge !== false}
+                onChange={(e) =>
+                  updateSection("checkoutPage", { showDemoBadge: e.target.checked })
+                }
+              />
+              Show &ldquo;Test / Demo Mode&rdquo; badge
+            </label>
+          </div>
+        </div>
+
+        <div style={{ border: "1px solid var(--line)", borderRadius: 6, padding: 12, background: "var(--surface)", display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <strong style={{ fontSize: 13 }}>Cash on Delivery (COD)</strong>
+            <button
+              type="button"
+              className={`btn btn-sm ${draft.checkoutPage?.codEnabled !== false ? "btn-primary" : "btn-outline"}`}
+              onClick={() =>
+                updateSection("checkoutPage", {
+                  codEnabled: draft.checkoutPage?.codEnabled === false,
+                })
+              }
+            >
+              {draft.checkoutPage?.codEnabled !== false ? "Enabled ✓" : "Hidden"}
+            </button>
+          </div>
+          <div className="form-grid-2">
+            <input
+              className="input"
+              placeholder="COD Title"
+              value={draft.checkoutPage?.codTitle || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { codTitle: e.target.value })
+              }
+            />
+            <input
+              className="input"
+              placeholder="Fee text (e.g. ₹0 Fee)"
+              value={draft.checkoutPage?.codFeeText || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { codFeeText: e.target.value })
+              }
+            />
+          </div>
+          <input
+            className="input"
+            placeholder="COD Description"
+            value={draft.checkoutPage?.codDesc || ""}
+            onChange={(e) =>
+              updateSection("checkoutPage", { codDesc: e.target.value })
+            }
+          />
+        </div>
+
+        <div style={{ border: "1px solid var(--line)", borderRadius: 6, padding: 12, background: "var(--surface)", display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <strong style={{ fontSize: 13 }}>Online Payment (UPI / Card / Net Banking)</strong>
+            <button
+              type="button"
+              className={`btn btn-sm ${draft.checkoutPage?.onlineEnabled !== false ? "btn-primary" : "btn-outline"}`}
+              onClick={() =>
+                updateSection("checkoutPage", {
+                  onlineEnabled: draft.checkoutPage?.onlineEnabled === false,
+                })
+              }
+            >
+              {draft.checkoutPage?.onlineEnabled !== false ? "Enabled ✓" : "Hidden"}
+            </button>
+          </div>
+          <div className="form-grid-2">
+            <input
+              className="input"
+              placeholder="Online Payment Title"
+              value={draft.checkoutPage?.onlineTitle || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { onlineTitle: e.target.value })
+              }
+            />
+            <input
+              className="input"
+              placeholder="Right Badge (e.g. Instant Confirmation)"
+              value={draft.checkoutPage?.onlineBadgeText || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { onlineBadgeText: e.target.value })
+              }
+            />
+          </div>
+          <input
+            className="input"
+            placeholder="Online Payment Description"
+            value={draft.checkoutPage?.onlineDesc || ""}
+            onChange={(e) =>
+              updateSection("checkoutPage", { onlineDesc: e.target.value })
+            }
+          />
+        </div>
+
+        <div className="form-grid-3">
+          <div className="field">
+            <label>Order Summary Title</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.summaryHeading || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { summaryHeading: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>COD Button Text</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.codButtonPrefix || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", { codButtonPrefix: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Online Pay Button Text</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.onlineButtonPrefix || ""}
+              onChange={(e) =>
+                updateSection("checkoutPage", {
+                  onlineButtonPrefix: e.target.value,
+                })
+              }
+            />
+          </div>
+        </div>
+
+        <strong style={{ fontSize: 13, marginTop: 6 }}>
+          Top Trust Banner &amp; Countdown Timer (Checkout Page)
+        </strong>
+        <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={draft.checkoutPage?.showTopTrustBox !== false}
+              onChange={(e) =>
+                updateSection("checkoutPage", { showTopTrustBox: e.target.checked })
+              }
+            />
+            Show Top Highlight Banner
+          </label>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={draft.checkoutPage?.showCountdownTimer !== false}
+              onChange={(e) =>
+                updateSection("checkoutPage", { showCountdownTimer: e.target.checked })
+              }
+            />
+            Show Countdown Timer Box
+          </label>
+        </div>
+        <div className="field">
+          <label>Top Highlight Banner Text</label>
+          <input
+            className="input"
+            value={
+              draft.checkoutPage?.topBannerText ??
+              "એક વખત Order કરો સાહેબ ,અમારી સર્વિસ ના ચાહક બની જશો. 💯"
+            }
+            onChange={(e) =>
+              updateSection("checkoutPage", { topBannerText: e.target.value })
+            }
+          />
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Top Subtext (under highlight)</label>
+            <input
+              className="input"
+              value={
+                draft.checkoutPage?.topBannerSubtext ??
+                "5000 થી પણ વધુ અમદાવાદીઓનો Trust 🙏"
+              }
+              onChange={(e) =>
+                updateSection("checkoutPage", { topBannerSubtext: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Trust Line Above Order Button</label>
+            <input
+              className="input"
+              value={
+                draft.checkoutPage?.buttonTrustText ??
+                "5000 થી પણ વધુ અમદાવાદીઓનો Trust 🙏"
+              }
+              onChange={(e) =>
+                updateSection("checkoutPage", { buttonTrustText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Countdown Timer Title</label>
+            <input
+              className="input"
+              value={draft.checkoutPage?.countdownTitle ?? "Hurry! sale ends in"}
+              onChange={(e) =>
+                updateSection("checkoutPage", { countdownTitle: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Countdown Minutes</label>
+            <input
+              type="number"
+              min="1"
+              max="120"
+              className="input"
+              value={draft.checkoutPage?.countdownMinutes ?? 10}
+              onChange={(e) =>
+                updateSection("checkoutPage", {
+                  countdownMinutes: Number(e.target.value) || 10,
+                })
+              }
+            />
+          </div>
+        </div>
+
+        <strong style={{ fontSize: 13, marginTop: 6 }}>Order Confirmed / Success Page</strong>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Estimated Delivery Text (leave empty to hide)</label>
+            <input
+              className="input"
+              placeholder="3–5 business days"
+              value={draft.checkoutPage?.estimatedDeliveryText ?? "3–5 business days"}
+              onChange={(e) =>
+                updateSection("checkoutPage", {
+                  estimatedDeliveryText: e.target.value,
+                })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>COD Thank You Message (with Logo)</label>
+            <input
+              className="input"
+              placeholder="Thank you for choosing our Majama Amdavad!"
+              value={
+                draft.checkoutPage?.codThankYouText ??
+                "Thank you for choosing our Majama Amdavad!"
+              }
+              onChange={(e) =>
+                updateSection("checkoutPage", {
+                  codThankYouText: e.target.value,
+                })
+              }
+            />
+          </div>
+        </div>
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "footer" && (
+        <>
+      {/* Footer */}
+      <SectionCard
+        title="13. Footer Settings"
+        subtitle="Edit footer tagline, email, phone, social links, and copyright text."
+        enabled={draft.footer?.enabled !== false}
+        onToggle={() =>
+          updateSection("footer", { enabled: !draft.footer?.enabled })
+        }
+      >
+        <div className="field">
+          <label>Footer Tagline</label>
+          <input
+            className="input"
+            value={draft.footer?.tagline || ""}
+            onChange={(e) => updateSection("footer", { tagline: e.target.value })}
+          />
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Shop Address Heading</label>
+            <input
+              className="input"
+              placeholder="Our Shop Address"
+              value={draft.footer?.addressTitle || ""}
+              onChange={(e) =>
+                updateSection("footer", { addressTitle: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Shop Address (multi-line)</label>
+            <textarea
+              className="textarea"
+              rows={2}
+              placeholder="Shop No..., Landmark, City - Pincode"
+              value={draft.footer?.address || ""}
+              onChange={(e) =>
+                updateSection("footer", { address: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <p className="muted" style={{ fontSize: 12.5, margin: "4px 0 10px" }}>
+          Leave any social link blank to disable its redirect. Paste your own account URL below to connect that icon.
+        </p>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Facebook Link (Optional)</label>
+            <input
+              className="input"
+              placeholder="https://facebook.com/yourpage"
+              value={draft.footer?.facebook || ""}
+              onChange={(e) =>
+                updateSection("footer", { facebook: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>YouTube Link (Optional)</label>
+            <input
+              className="input"
+              placeholder="https://youtube.com/@yourchannel"
+              value={draft.footer?.youtube || ""}
+              onChange={(e) =>
+                updateSection("footer", { youtube: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Email</label>
+            <input
+              className="input"
+              placeholder="your@email.com"
+              value={draft.footer?.email || ""}
+              onChange={(e) => updateSection("footer", { email: e.target.value })}
+            />
+          </div>
+          <div className="field">
+            <label>Phone Number</label>
+            <input
+              className="input"
+              value={draft.footer?.phone || ""}
+              onChange={(e) => updateSection("footer", { phone: e.target.value })}
+            />
+          </div>
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>WhatsApp Link</label>
+            <input
+              className="input"
+              placeholder="https://wa.me/91XXXXXXXXXX"
+              value={draft.footer?.whatsapp || ""}
+              onChange={(e) =>
+                updateSection("footer", { whatsapp: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Instagram Link</label>
+            <input
+              className="input"
+              placeholder="https://instagram.com/yourhandle"
+              value={draft.footer?.instagram || ""}
+              onChange={(e) =>
+                updateSection("footer", { instagram: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Copyright Text</label>
+            <input
+              className="input"
+              value={draft.footer?.copyrightText || ""}
+              onChange={(e) =>
+                updateSection("footer", { copyrightText: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Made in India Text</label>
+            <input
+              className="input"
+              value={draft.footer?.madeInIndiaText || ""}
+              onChange={(e) =>
+                updateSection("footer", { madeInIndiaText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+          <input
+            type="checkbox"
+            checked={draft.footer?.showMadeInIndia !== false}
+            onChange={(e) =>
+              updateSection("footer", { showMadeInIndia: e.target.checked })
+            }
+          />
+          Show India Flag &amp; &ldquo;Made in India&rdquo; badge
+        </label>
+      </SectionCard>
+        </>
+      )}
+
+      {/* Bottom Save */}
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+        <button type="button" className="btn btn-outline" onClick={handleReset}>
+          Reset Default
+        </button>
+        <button type="button" className="btn btn-primary" onClick={handleSave}>
+          Save All Changes
+        </button>
+      </div>
+        </div>
+      </div>
+    </div>
+  );
+}

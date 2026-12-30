@@ -1,0 +1,1405 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#142D4E" />
+    <title>Delivery App — Majama Ahmedabad</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --navy: #142D4E;
+            --navy-soft: #eef2f7;
+            --maroon: #800020;
+            --maroon-soft: #fdf2f4;
+            --bg: #f6f8fb;
+            --white: #FFFFFF;
+            --line: #dbe2ec;
+            --text: #142D4E;
+            --mute: #526074;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: "Outfit", system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .app-shell {
+            max-width: 520px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 36px rgba(15, 23, 42, 0.08);
+        }
+
+        /* App Top Header */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: var(--white);
+            color: var(--navy);
+            border-top: 4px solid var(--maroon);
+            border-bottom: 1px solid var(--line);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: 0 2px 10px rgba(20, 45, 78, 0.08);
+        }
+
+        .app-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .app-brand img {
+            height: 44px;
+            width: auto;
+            background: transparent;
+            padding: 0;
+            object-fit: contain;
+        }
+
+        .app-brand h1 {
+            font-size: 16px;
+            font-weight: 800;
+            line-height: 1.1;
+            color: var(--navy);
+        }
+
+        .app-brand p {
+            font-size: 11px;
+            color: var(--mute);
+            margin-top: 2px;
+        }
+
+        .icon-btn {
+            background: var(--navy-soft);
+            color: var(--navy);
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 8px 11px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .icon-btn:active {
+            opacity: 0.75;
+        }
+
+        .app-body {
+            flex: 1;
+            padding: 14px 14px 92px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* KPI Strip */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .kpi-card {
+            background: var(--white);
+            border-radius: 14px;
+            padding: 12px 10px;
+            border: 1px solid var(--line);
+            text-align: center;
+        }
+
+        .kpi-card.clickable {
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+        }
+
+        .kpi-card.clickable:active {
+            transform: scale(0.97);
+        }
+
+        .kpi-card.clickable.active {
+            border: 2px solid var(--navy);
+            background: var(--navy-soft);
+        }
+
+        .kpi-card.clickable.pending.active {
+            border: 2px solid var(--maroon);
+            background: var(--maroon-soft);
+        }
+
+        .kpi-card .label {
+            font-size: 11px;
+            color: var(--mute);
+            font-weight: 600;
+        }
+
+        .kpi-card .val {
+            font-size: 17px;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+
+        .kpi-card.cash .val {
+            color: var(--navy);
+        }
+
+        .kpi-card.online .val {
+            color: var(--navy);
+        }
+
+        .kpi-card.pending .val {
+            color: var(--maroon);
+        }
+
+        /* Filters */
+        .filter-card {
+            background: var(--white);
+            border-radius: 14px;
+            padding: 12px;
+            border: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 14px;
+            background: #f8fafc;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--navy);
+            background: #fff;
+        }
+
+        .pill-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--navy);
+            font-size: 12px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .pill.active {
+            background: var(--navy);
+            border-color: var(--navy);
+            color: #fff;
+        }
+
+        /* Group Header */
+        .group-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 4px 2px;
+            margin-top: 4px;
+        }
+
+        .group-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--navy);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .group-badge {
+            background: var(--navy);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+
+        .group-amt {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--mute);
+        }
+
+        /* Tappable Order Card */
+        .order-card {
+            background: var(--white);
+            border-radius: 14px;
+            padding: 12px;
+            border: 1px solid var(--line);
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.15s ease;
+        }
+
+        .order-card:active {
+            transform: scale(0.985);
+            border-color: var(--navy);
+        }
+
+        .order-thumb {
+            width: 58px;
+            height: 58px;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #f1f5f9;
+            border: 1px solid var(--line);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--mute);
+        }
+
+        .order-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .order-mid {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .order-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .order-sub {
+            font-size: 12px;
+            color: var(--mute);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .order-tags {
+            display: flex;
+            gap: 6px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        .tag.pin {
+            background: var(--navy-soft);
+            color: var(--navy);
+        }
+
+        .tag.cash {
+            background: var(--navy);
+            color: var(--white);
+        }
+
+        .tag.online {
+            background: var(--white);
+            color: var(--navy);
+            border: 1px solid var(--navy);
+        }
+
+        .tag.pending {
+            background: var(--maroon-soft);
+            color: var(--maroon);
+            border: 1px solid rgba(128, 0, 32, 0.25);
+        }
+
+        .order-right {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .order-price {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--navy);
+        }
+
+        .order-arrow {
+            font-size: 14px;
+            color: var(--mute);
+            margin-top: 4px;
+        }
+
+        /* Bottom App Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 520px;
+            background: var(--white);
+            border-top: 1px solid var(--line);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            padding: 6px 8px 10px;
+            z-index: 25;
+            box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            padding: 6px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--mute);
+            cursor: pointer;
+        }
+
+        .nav-item .ico {
+            font-size: 19px;
+        }
+
+        .nav-item.active {
+            color: var(--navy);
+            font-weight: 800;
+        }
+
+        /* Bottom Sheet Modal (Order Details) */
+        .sheet-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 50;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .sheet {
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--white);
+            border-radius: 22px 22px 0 0;
+            padding: 18px 16px 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            animation: slideUp 0.22s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0.7;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .sheet-handle {
+            width: 44px;
+            height: 5px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            margin: -6px auto 2px;
+        }
+
+        .sheet-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .btn-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 11px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: #f8fafc;
+            color: var(--navy);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .action-btn.wa {
+            background: var(--maroon);
+            border-color: var(--maroon);
+            color: #FFFFFF;
+        }
+
+        .action-btn.call {
+            background: var(--navy);
+            border-color: var(--navy);
+            color: #FFFFFF;
+        }
+
+        .deliver-btn {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: none;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .deliver-btn.cash {
+            background: var(--navy);
+            color: #FFFFFF;
+        }
+
+        .deliver-btn.online {
+            background: var(--maroon);
+            color: #FFFFFF;
+        }
+
+        .deliver-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .detail-box {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .item-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: #fff;
+            padding: 8px;
+            border-radius: 10px;
+            border: 1px solid var(--line);
+        }
+
+        /* Login Card */
+        .login-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .login-card {
+            width: 100%;
+            background: #fff;
+            border-radius: 18px;
+            padding: 26px 20px;
+            border: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .login-card img {
+            height: 64px;
+            margin: 0 auto 4px;
+            display: block;
+            object-fit: contain;
+        }
+
+        .login-card h2 {
+            text-align: center;
+            font-size: 20px;
+            color: var(--navy);
+        }
+
+        .login-card p {
+            text-align: center;
+            font-size: 13px;
+            color: var(--mute);
+        }
+
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 4px;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 15px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 80;
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        .empty-box {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 36px 18px;
+            text-align: center;
+            color: var(--mute);
+            font-size: 14px;
+        }
+
+        .hisab-hero {
+            background: #142D4E;
+            color: #FFFFFF;
+            border-radius: 16px;
+            padding: 20px 18px;
+            text-align: center;
+        }
+
+        .hisab-hero p {
+            font-size: 12px;
+            opacity: 0.8;
+            font-weight: 600;
+        }
+
+        .hisab-hero strong {
+            font-size: 34px;
+            font-weight: 800;
+            display: block;
+            margin-top: 4px;
+        }
+
+        .hisab-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .hisab-card {
+            background: #fff;
+            border-radius: 14px;
+            padding: 14px;
+            border: 1px solid var(--line);
+        }
+
+        .hisab-card span {
+            font-size: 12px;
+            color: var(--mute);
+            font-weight: 600;
+            display: block;
+        }
+
+        .hisab-card strong {
+            font-size: 22px;
+            font-weight: 800;
+            display: block;
+            margin-top: 4px;
+        }
+
+        @media print {
+
+            .bottom-nav,
+            .icon-btn,
+            .filter-card,
+            .no-print {
+                display: none !important;
+            }
+
+            .app-shell {
+                max-width: 100%;
+                box-shadow: none;
+            }
+
+            .app-body {
+                padding-bottom: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app" class="app-shell"></div>
+
+    <script>
+        const TOKEN_KEY = "delivery_app_token_v1";
+        const ADMIN_TOKEN_KEY = "rebikon_admin_token_v1";
+        const SETTINGS_KEY = "site_cms_settings_v1";
+        const API_BASE = "";
+
+        const state = {
+            token: localStorage.getItem(TOKEN_KEY) || localStorage.getItem(ADMIN_TOKEN_KEY) || "",
+            orders: [],
+            products: [],
+            loading: false,
+            error: "",
+            toast: "",
+            tab: "shipped", // shipped | delivered | hisab
+            payFilter: "all", // all | cash | online (used in Delivered tab)
+            groupMode: "pincode", // pincode | area | flat
+            dateFilter: "all", // all | today | month | custom
+            customMonth: getTodayMonth(),
+            customDate: getTodayKey(),
+            search: "",
+            selectedOrder: null,
+            busy: false,
+        };
+
+        function getTodayMonth() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        }
+
+        function getOrderActionDate(o) {
+            const settings = getSettings();
+            const rec = settings.deliveryPayments?.[o.orderNumber];
+            return rec?.collectedAt || o.updatedAt || o.createdAt;
+        }
+
+        function formatDayHeading(dateKey) {
+            if (!dateKey) return "Unknown Date";
+            const [y, m, d] = dateKey.split("-").map(Number);
+            const dt = new Date(y, (m || 1) - 1, d || 1);
+            if (isNaN(dt.getTime())) return dateKey;
+            const todayKey = getTodayKey();
+            const suffix = dateKey === todayKey ? " (Today)" : "";
+            return dt.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) + suffix;
+        }
+
+        function formatTimeOnly(iso) {
+            if (!iso) return "";
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return "";
+            return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+        }
+
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+
+        function toDateKey(iso) {
+            if (!iso) return "";
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return "";
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+
+        function inr(n) {
+            return "₹" + Number(n || 0).toLocaleString("en-IN");
+        }
+
+        function esc(s) {
+            return String(s ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function getSettings() {
+            try {
+                return JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {};
+            } catch {
+                return {};
+            }
+        }
+
+        function saveDeliveryPayment(orderNumber, method, amount) {
+            const settings = getSettings();
+            const payments = { ...(settings.deliveryPayments || {}) };
+            payments[orderNumber] = {
+                method,
+                amount: Number(amount || 0),
+                collectedAt: new Date().toISOString(),
+            };
+            settings.deliveryPayments = payments;
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch { }
+        }
+
+        function isOrderDelivered(order) {
+            const settings = getSettings();
+            const rec = settings.deliveryPayments?.[order.orderNumber];
+            if (rec?.method === "cash" || rec?.method === "online") return true;
+            return (order.orderStatus || "").toLowerCase() === "delivered";
+        }
+
+        function getPaymentMode(order) {
+            const settings = getSettings();
+            const rec = settings.deliveryPayments?.[order.orderNumber];
+            if (rec?.method === "cash" || rec?.method === "online") return rec.method;
+            if ((order.payment?.status || "").toLowerCase() === "paid") {
+                return order.payment?.method === "online" ? "online" : "cash";
+            }
+            if ((order.orderStatus || "").toLowerCase() === "delivered") {
+                return order.payment?.method === "online" ? "online" : "cash";
+            }
+            return "pending";
+        }
+
+        function getThumb(item) {
+            const live = state.products.find((p) => p.slug === item?.slug);
+            return live?.listingImage || live?.images?.[0] || item?.image || "";
+        }
+
+        function showToast(msg) {
+            state.toast = msg;
+            render();
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                state.toast = "";
+                render();
+            }, 2600);
+        }
+
+        async function apiFetch(path, opts = {}) {
+            const res = await fetch(`${API_BASE}${path}`, {
+                ...opts,
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(state.token ? { "X-Admin-Token": state.token } : {}),
+                    ...(opts.headers || {}),
+                },
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok) {
+                throw new Error(data?.detail || "Request failed");
+            }
+            return data;
+        }
+
+        async function loadData() {
+            if (!state.token) return;
+            state.loading = true;
+            state.error = "";
+            render();
+            try {
+                const [oRes, pRes] = await Promise.all([
+                    apiFetch("/api/admin/orders"),
+                    apiFetch("/api/products"),
+                ]);
+                state.orders = (oRes.orders || []).filter((o) =>
+                    ["shipped", "delivered", "processing"].includes((o.orderStatus || "").toLowerCase()),
+                );
+                state.products = pRes.products || [];
+            } catch (err) {
+                if ((err.message || "").toLowerCase().includes("authentication")) {
+                    state.token = "";
+                    localStorage.removeItem(TOKEN_KEY);
+                } else {
+                    state.error = err.message;
+                }
+            } finally {
+                state.loading = false;
+                render();
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = e.target.username.value.trim();
+            const password = e.target.password.value;
+            state.error = "";
+            state.loading = true;
+            render();
+            try {
+                const res = await apiFetch("/api/admin/login", {
+                    method: "POST",
+                    body: JSON.stringify({ username, password }),
+                });
+                state.token = res.token;
+                localStorage.setItem(TOKEN_KEY, res.token);
+                await loadData();
+            } catch (err) {
+                state.error = err.message;
+                state.loading = false;
+                render();
+            }
+        }
+
+        function logout() {
+            state.token = "";
+            state.orders = [];
+            state.selectedOrder = null;
+            localStorage.removeItem(TOKEN_KEY);
+            render();
+        }
+
+        async function markDelivered(orderNumber, method) {
+            const order = state.orders.find((o) => o.orderNumber === orderNumber);
+            if (!order) return;
+            state.busy = true;
+            render();
+            try {
+                saveDeliveryPayment(orderNumber, method, order.pricing?.total);
+                const res = await apiFetch(`/api/admin/orders/${encodeURIComponent(orderNumber)}`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ orderStatus: "delivered", paymentStatus: "paid" }),
+                });
+                state.orders = state.orders.map((o) => (o.orderNumber === orderNumber ? res.order : o));
+                state.selectedOrder = null;
+                showToast(`✓ Moved to Delivered (${method.toUpperCase()}) · ${inr(order.pricing?.total)}`);
+            } catch (err) {
+                showToast("Error: " + err.message);
+            } finally {
+                state.busy = false;
+                render();
+            }
+        }
+
+        function getDateScoped() {
+            if (state.dateFilter === "all") return state.orders;
+            return state.orders.filter((o) => {
+                const dk = toDateKey(getOrderActionDate(o));
+                if (state.dateFilter === "today") return dk === getTodayKey();
+                if (state.dateFilter === "month") return dk.slice(0, 7) === state.customMonth;
+                return dk === state.customDate;
+            });
+        }
+
+        function getGroupedByDate(list) {
+            const map = new Map();
+            list.forEach((o) => {
+                const dk = toDateKey(getOrderActionDate(o)) || "0000-00-00";
+                if (!map.has(dk)) map.set(dk, []);
+                map.get(dk).push(o);
+            });
+            return Array.from(map.entries())
+                .sort((a, b) => b[0].localeCompare(a[0]))
+                .map(([dateKey, orders]) => ({
+                    key: formatDayHeading(dateKey),
+                    orders: orders.sort((a, b) =>
+                        String(getOrderActionDate(b)).localeCompare(String(getOrderActionDate(a))),
+                    ),
+                }));
+        }
+
+        function calcTotals(list) {
+            let cash = 0, cashN = 0, online = 0, onlineN = 0, pending = 0, pendingN = 0;
+            list.forEach((o) => {
+                const amt = Number(o.pricing?.total || 0);
+                const m = getPaymentMode(o);
+                if (m === "cash") { cash += amt; cashN++; }
+                else if (m === "online") { online += amt; onlineN++; }
+                else { pending += amt; pendingN++; }
+            });
+            return { cash, cashN, online, onlineN, pending, pendingN, total: cash + online };
+        }
+
+        function getGrouped(list) {
+            if (state.groupMode === "flat") {
+                return [{ key: "All Orders", orders: [...list].sort((a, b) => String(a.address?.pincode || "").localeCompare(String(b.address?.pincode || ""))) }];
+            }
+            const map = new Map();
+            list.forEach((o) => {
+                const k = state.groupMode === "pincode"
+                    ? `PIN ${o.address?.pincode || "Unknown"}`
+                    : `${[o.address?.landmark, o.address?.city].filter(Boolean).join(", ") || "Other Area"}`;
+                if (!map.has(k)) map.set(k, []);
+                map.get(k).push(o);
+            });
+            return Array.from(map.entries())
+                .map(([key, orders]) => ({ key, orders }))
+                .sort((a, b) => b.orders.length - a.orders.length || a.key.localeCompare(b.key));
+        }
+
+        function render() {
+            const root = document.getElementById("app");
+            const toastHtml = state.toast ? `<div class="toast">${esc(state.toast)}</div>` : "";
+
+            if (!state.token) {
+                root.innerHTML = `
+          ${toastHtml}
+          <div class="login-wrap">
+            <form class="login-card" id="loginForm">
+              <img src="/logo.png" alt="Logo" />
+              <h2>Delivery App Login</h2>
+              <p>Sign in to view delivery routes &amp; collect Cash / Online payments.</p>
+              <div class="field">
+                <label>Username</label>
+                <input name="username" required placeholder="admin" autocomplete="username" />
+              </div>
+              <div class="field">
+                <label>Password</label>
+                <input name="password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+              </div>
+              ${state.error ? `<p style="color:#b91c1c;font-weight:600;">${esc(state.error)}</p>` : ""}
+              <button class="deliver-btn online" type="submit" ${state.loading ? "disabled" : ""}>
+                ${state.loading ? "Signing in..." : "Sign In to Delivery App"}
+              </button>
+            </form>
+          </div>
+        `;
+                document.getElementById("loginForm")?.addEventListener("submit", handleLogin);
+                return;
+            }
+
+            const scoped = getDateScoped();
+            const t = calcTotals(scoped);
+            const shippedCount = scoped.filter((o) => !isOrderDelivered(o)).length;
+            const deliveredCount = scoped.filter((o) => isOrderDelivered(o)).length;
+
+            const q = state.search.trim().toLowerCase();
+            const filtered = scoped.filter((o) => {
+                const deliv = isOrderDelivered(o);
+                if (state.tab === "shipped" && deliv) return false;
+                if (state.tab === "delivered") {
+                    if (!deliv) return false;
+                    if (state.payFilter === "cash" && getPaymentMode(o) !== "cash") return false;
+                    if (state.payFilter === "online" && getPaymentMode(o) !== "online") return false;
+                }
+                if (!q) return true;
+                return [o.orderNumber, o.customer?.fullName, o.customer?.phone, o.address?.street, o.address?.landmark, o.address?.city, o.address?.pincode]
+                    .filter(Boolean)
+                    .some((v) => String(v).toLowerCase().includes(q));
+            });
+
+            const groups = state.tab === "delivered" ? getGroupedByDate(filtered) : getGrouped(filtered);
+
+            const dateFilterBar = `
+        <div class="pill-row" style="align-items:center;">
+          <button class="pill ${state.dateFilter === "all" ? "active" : ""}" data-date="all">All Dates</button>
+          <button class="pill ${state.dateFilter === "today" ? "active" : ""}" data-date="today">Today</button>
+          <button class="pill ${state.dateFilter === "month" ? "active" : ""}" data-date="month">Month</button>
+          <button class="pill ${state.dateFilter === "custom" ? "active" : ""}" data-date="custom">Day</button>
+        </div>
+        ${state.dateFilter === "month" ? `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="font-size:12px;font-weight:700;color:var(--navy);">Select Month:</label>
+            <input type="month" id="customMonthInput" value="${esc(state.customMonth)}" class="search-input" style="padding:7px 10px;font-size:13px;" />
+          </div>
+        ` : ""}
+        ${state.dateFilter === "custom" ? `
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="font-size:12px;font-weight:700;color:var(--navy);">Select Day:</label>
+            <input type="date" id="customDateInput" value="${esc(state.customDate)}" class="search-input" style="padding:7px 10px;font-size:13px;" />
+          </div>
+        ` : ""}
+      `;
+
+            let bodyHtml = "";
+            if (state.loading) {
+                bodyHtml = `<div class="empty-box">Loading orders...</div>`;
+            } else if (state.tab === "hisab") {
+                const completed = scoped.filter((o) => isOrderDelivered(o));
+                const completedByDate = getGroupedByDate(completed);
+                bodyHtml = `
+          <div class="filter-card">
+            ${dateFilterBar}
+          </div>
+
+          <div class="hisab-hero">
+            <p>${state.dateFilter === "month" ? `Month: ${esc(state.customMonth)}` : state.dateFilter === "custom" ? `Day: ${esc(formatDayHeading(state.customDate))}` : state.dateFilter === "today" ? "Today's Collection" : "Total Cash + Online Collected"}</p>
+            <strong>${inr(t.total)}</strong>
+            <p style="margin-top:4px;">${t.cashN + t.onlineN} Delivered Order(s)</p>
+          </div>
+
+          <div class="hisab-grid">
+            <div class="hisab-card" style="border-top:4px solid var(--navy);">
+              <span>💵 Cash Collected</span>
+              <strong style="color:var(--navy);">${inr(t.cash)}</strong>
+              <span style="margin-top:2px;">${t.cashN} order(s)</span>
+            </div>
+            <div class="hisab-card" style="border-top:4px solid var(--navy);">
+              <span>📱 Online / UPI</span>
+              <strong style="color:var(--navy);">${inr(t.online)}</strong>
+              <span style="margin-top:2px;">${t.onlineN} order(s)</span>
+            </div>
+          </div>
+
+          <div class="hisab-card" style="border-top:4px solid var(--maroon);">
+            <span>⏳ Pending Delivery Collection</span>
+            <strong style="color:var(--maroon);">${inr(t.pending)}</strong>
+            <span>${t.pendingN} order(s) still shipped</span>
+          </div>
+
+          <button class="deliver-btn online no-print" id="printBtn">🖨 Print Hisab Sheet</button>
+
+          <div class="group-head">
+            <span class="group-title">Day-by-Day History (${completed.length})</span>
+          </div>
+          ${completed.length === 0 ? `<div class="empty-box">No delivered orders for this date / month.</div>` : completedByDate.map((g) => {
+                    const gSum = g.orders.reduce((s, o) => s + Number(o.pricing?.total || 0), 0);
+                    return `
+              <div class="group-head">
+                <span class="group-title">📅 ${esc(g.key)} <span class="group-badge">${g.orders.length}</span></span>
+                <span class="group-amt">${inr(gSum)}</span>
+              </div>
+              ${g.orders.map((o) => {
+                        const m = getPaymentMode(o);
+                        return `
+                  <div class="order-card" data-open="${esc(o.orderNumber)}">
+                    <div class="order-mid">
+                      <div class="order-name">${esc(o.customer?.fullName || "Customer")}</div>
+                      <div class="order-sub">${esc(o.orderNumber)} · ${esc(formatTimeOnly(getOrderActionDate(o)))}</div>
+                    </div>
+                    <div class="order-right">
+                      <div class="order-price">${inr(o.pricing?.total)}</div>
+                      <span class="tag ${m}">${m.toUpperCase()}</span>
+                    </div>
+                  </div>
+                `;
+                    }).join("")}
+            `;
+                }).join("")}
+        `;
+            } else if (state.tab === "delivered") {
+                bodyHtml = `
+          <div class="kpi-row">
+            <button type="button" class="kpi-card cash clickable ${state.payFilter === "cash" ? "active" : ""}" data-payfilter="cash">
+              <div class="label">💵 Cash</div>
+              <div class="val">${inr(t.cash)}</div>
+            </button>
+            <button type="button" class="kpi-card online clickable ${state.payFilter === "online" ? "active" : ""}" data-payfilter="online">
+              <div class="label">📱 Online</div>
+              <div class="val">${inr(t.online)}</div>
+            </button>
+            <button type="button" class="kpi-card pending clickable ${state.payFilter === "all" ? "active" : ""}" data-payfilter="all">
+              <div class="label">✅ Delivered</div>
+              <div class="val">${deliveredCount}</div>
+            </button>
+          </div>
+
+          <div class="filter-card">
+            <input id="searchBox" class="search-input" type="search" placeholder="Search Name, Phone, Order ID..." value="${esc(state.search)}" />
+            ${dateFilterBar}
+          </div>
+
+          ${filtered.length === 0 ? `<div class="empty-box">No delivered orders for this date / month.</div>` : groups.map((g) => {
+                    const gSum = g.orders.reduce((s, o) => s + Number(o.pricing?.total || 0), 0);
+                    return `
+              <div class="group-head">
+                <span class="group-title">📅 ${esc(g.key)} <span class="group-badge">${g.orders.length}</span></span>
+                <span class="group-amt">${inr(gSum)}</span>
+              </div>
+              ${g.orders.map((o) => {
+                        const thumb = getThumb(o.items?.[0]);
+                        const m = getPaymentMode(o);
+                        const tStr = formatTimeOnly(getOrderActionDate(o));
+                        return `
+                  <div class="order-card" data-open="${esc(o.orderNumber)}">
+                    <div class="order-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" />` : "No Img"}</div>
+                    <div class="order-mid">
+                      <div class="order-name">${esc(o.customer?.fullName || "Customer")}</div>
+                      <div class="order-sub">${esc(o.orderNumber)}${tStr ? ` · Delivered ${esc(tStr)}` : ""}</div>
+                      <div class="order-tags">
+                        <span class="tag ${m}">${m.toUpperCase()} ✓</span>
+                      </div>
+                    </div>
+                    <div class="order-right">
+                      <div class="order-price">${inr(o.pricing?.total)}</div>
+                      <div class="order-arrow">Tap ›</div>
+                    </div>
+                  </div>
+                `;
+                    }).join("")}
+            `;
+                }).join("")}
+        `;
+            } else {
+                bodyHtml = `
+          <div class="kpi-row">
+            <div class="kpi-card cash">
+              <div class="label">💵 Cash</div>
+              <div class="val">${inr(t.cash)}</div>
+            </div>
+            <div class="kpi-card online">
+              <div class="label">📱 Online</div>
+              <div class="val">${inr(t.online)}</div>
+            </div>
+            <div class="kpi-card pending">
+              <div class="label">⏳ Pending</div>
+              <div class="val">${inr(t.pending)}</div>
+            </div>
+          </div>
+
+          <div class="filter-card">
+            <input id="searchBox" class="search-input" type="search" placeholder="Search PIN, Area, Name, Phone..." value="${esc(state.search)}" />
+            <div class="pill-row">
+              <button class="pill ${state.groupMode === "pincode" ? "active" : ""}" data-group="pincode">📍 Same PIN</button>
+              <button class="pill ${state.groupMode === "area" ? "active" : ""}" data-group="area">🏘 Same Area</button>
+              <button class="pill ${state.groupMode === "flat" ? "active" : ""}" data-group="flat">All List</button>
+            </div>
+          </div>
+
+          ${filtered.length === 0 ? `<div class="empty-box">No ${state.tab} orders right now.</div>` : groups.map((g) => {
+                    const gSum = g.orders.reduce((s, o) => s + Number(o.pricing?.total || 0), 0);
+                    return `
+              <div class="group-head">
+                <span class="group-title">${esc(g.key)} <span class="group-badge">${g.orders.length}</span></span>
+                <span class="group-amt">${inr(gSum)}</span>
+              </div>
+              ${g.orders.map((o) => {
+                        const thumb = getThumb(o.items?.[0]);
+                        const m = getPaymentMode(o);
+                        return `
+                  <div class="order-card" data-open="${esc(o.orderNumber)}">
+                    <div class="order-thumb">${thumb ? `<img src="${esc(thumb)}" alt="" />` : "No Img"}</div>
+                    <div class="order-mid">
+                      <div class="order-name">${esc(o.customer?.fullName || "Customer")}</div>
+                      <div class="order-sub">${esc([o.address?.landmark, o.address?.city].filter(Boolean).join(", ") || o.address?.street || "")}</div>
+                      <div class="order-tags">
+                        <span class="tag pin">PIN ${esc(o.address?.pincode || "-")}</span>
+                        <span class="tag ${m}">${m === "pending" ? "COLLECT" : m.toUpperCase()}</span>
+                      </div>
+                    </div>
+                    <div class="order-right">
+                      <div class="order-price">${inr(o.pricing?.total)}</div>
+                      <div class="order-arrow">Tap ›</div>
+                    </div>
+                  </div>
+                `;
+                    }).join("")}
+            `;
+                }).join("")}
+        `;
+            }
+
+            const sel = state.selectedOrder;
+            let sheetHtml = "";
+            if (sel) {
+                const p10 = String(sel.customer?.phone || "").replace(/\D/g, "").slice(-10);
+                const fullAddr = [sel.address?.street, sel.address?.landmark, sel.address?.city, sel.address?.state, sel.address?.pincode].filter(Boolean).join(", ");
+                const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddr)}`;
+                const m = getPaymentMode(sel);
+                const isDeliv = isOrderDelivered(sel);
+
+                sheetHtml = `
+          <div class="sheet-backdrop" id="sheetBackdrop">
+            <div class="sheet">
+              <div class="sheet-handle"></div>
+              <div class="sheet-head">
+                <div>
+                  <div style="font-size:12px;color:var(--mute);font-weight:700;">${esc(sel.orderNumber)}</div>
+                  <h2 style="font-size:21px;color:var(--navy);margin-top:2px;">${esc(sel.customer?.fullName || "Customer")}</h2>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:22px;font-weight:800;color:var(--navy);">${inr(sel.pricing?.total)}</div>
+                  <span class="tag ${m}">${isDeliv ? m.toUpperCase() + " ✓" : "TO COLLECT"}</span>
+                </div>
+              </div>
+
+              <div class="detail-box">
+                <div style="font-size:12px;font-weight:700;color:var(--navy);">📍 Delivery Address</div>
+                <div style="font-size:14px;line-height:1.45;">${esc(fullAddr)}</div>
+                ${sel.customer?.phone ? `<div style="font-size:14px;font-weight:700;color:var(--navy);margin-top:4px;">📞 ${esc(sel.customer.phone)}</div>` : ""}
+              </div>
+
+              <div class="btn-row">
+                ${p10 ? `<a class="action-btn call" href="tel:+91${p10}">📞 Call</a>` : `<span class="action-btn">No Phone</span>`}
+                <a class="action-btn" href="${mapsUrl}" target="_blank" rel="noopener">🗺 Map</a>
+              </div>
+
+              <div class="detail-box">
+                <div style="font-size:12px;font-weight:700;color:var(--navy);">📦 Items (${(sel.items || []).length})</div>
+                ${(sel.items || []).map((it) => {
+                    const th = getThumb(it);
+                    return `
+                    <div class="item-row">
+                      <div class="order-thumb" style="width:48px;height:48px;">${th ? `<img src="${esc(th)}" alt="" />` : "Img"}</div>
+                      <div style="flex:1;min-width:0;">
+                        <div style="font-size:13px;font-weight:700;">${esc(it.name)}</div>
+                        <div style="font-size:12px;color:var(--mute);">Qty: ${it.quantity} × ${inr(it.price)}</div>
+                      </div>
+                      <strong style="font-size:14px;color:var(--navy);">${inr(it.lineTotal || it.price * it.quantity)}</strong>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+                <button class="deliver-btn cash" data-deliver="cash" ${state.busy ? "disabled" : ""}>
+                  💵 ${isDeliv && m === "cash" ? "Delivered · Cash Collected ✓" : `Mark Delivered (Cash ${inr(sel.pricing?.total)})`}
+                </button>
+                <button class="deliver-btn online" data-deliver="online" ${state.busy ? "disabled" : ""}>
+                  📱 ${isDeliv && m === "online" ? "Delivered · Online Collected ✓" : `Mark Delivered (Online / UPI ${inr(sel.pricing?.total)})`}
+                </button>
+                <button class="pill" id="closeSheet" style="width:100%;padding:11px;margin-top:2px;">Close</button>
+              </div>
+            </div>
+          </div>
+        `;
+            }
+
+            root.innerHTML = `
+        ${toastHtml}
+        <header class="app-header">
+          <div class="app-brand">
+            <img src="/logo.png" alt="Logo" />
+            <div>
+              <h1>Delivery App</h1>
+              <p>Tap any order to deliver</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="icon-btn" id="refreshBtn" title="Refresh">↻</button>
+            <button class="icon-btn" id="logoutBtn">Logout</button>
+          </div>
+        </header>
+
+        <main class="app-body">${bodyHtml}</main>
+
+        <nav class="bottom-nav">
+          <button class="nav-item ${state.tab === "shipped" ? "active" : ""}" data-tab="shipped">
+            <span class="ico">🚚</span>
+            <span>Shipped (${shippedCount})</span>
+          </button>
+          <button class="nav-item ${state.tab === "delivered" ? "active" : ""}" data-tab="delivered">
+            <span class="ico">✅</span>
+            <span>Delivered (${deliveredCount})</span>
+          </button>
+          <button class="nav-item ${state.tab === "hisab" ? "active" : ""}" data-tab="hisab">
+            <span class="ico">💰</span>
+            <span>Hisab</span>
+          </button>
+        </nav>
+
+        ${sheetHtml}
+      `;
+
+            // Bind events
+            document.getElementById("refreshBtn")?.addEventListener("click", loadData);
+            document.getElementById("logoutBtn")?.addEventListener("click", logout);
+            document.getElementById("printBtn")?.addEventListener("click", () => window.print());
+            document.getElementById("searchBox")?.addEventListener("input", (e) => {
+                const pos = e.target.selectionStart;
+                state.search = e.target.value;
+                render();
+                const box = document.getElementById("searchBox");
+                if (box) { box.focus(); box.setSelectionRange(pos, pos); }
+            });
+            document.getElementById("customMonthInput")?.addEventListener("change", (e) => {
+                state.customMonth = e.target.value;
+                state.dateFilter = "month";
+                render();
+            });
+            document.getElementById("customDateInput")?.addEventListener("change", (e) => {
+                state.customDate = e.target.value;
+                state.dateFilter = "custom";
+                render();
+            });
+
+            root.querySelectorAll("[data-payfilter]").forEach((btn) =>
+                btn.addEventListener("click", () => { state.payFilter = btn.dataset.payfilter; render(); }),
+            );
+            root.querySelectorAll("[data-tab]").forEach((btn) =>
+                btn.addEventListener("click", () => { state.tab = btn.dataset.tab; render(); }),
+            );
+            root.querySelectorAll("[data-group]").forEach((btn) =>
+                btn.addEventListener("click", () => { state.groupMode = btn.dataset.group; render(); }),
+            );
+            root.querySelectorAll("[data-date]").forEach((btn) =>
+                btn.addEventListener("click", () => { state.dateFilter = btn.dataset.date; render(); }),
+            );
+            root.querySelectorAll("[data-open]").forEach((card) =>
+                card.addEventListener("click", () => {
+                    const found = state.orders.find((o) => o.orderNumber === card.dataset.open);
+                    if (found) { state.selectedOrder = found; render(); }
+                }),
+            );
+            document.getElementById("closeSheet")?.addEventListener("click", () => {
+                state.selectedOrder = null;
+                render();
+            });
+            document.getElementById("sheetBackdrop")?.addEventListener("click", (e) => {
+                if (e.target.id === "sheetBackdrop") { state.selectedOrder = null; render(); }
+            });
+            root.querySelectorAll("[data-deliver]").forEach((btn) =>
+                btn.addEventListener("click", () => {
+                    if (state.selectedOrder) markDelivered(state.selectedOrder.orderNumber, btn.dataset.deliver);
+                }),
+            );
+        }
+
+        if (state.token) loadData();
+        else render();
+    </script>
+</body>
+
+</html>
