@@ -317,8 +317,7 @@ export default function ProductDetailPage() {
                 </button>
               </div>
               <p className="form-note" style={{ marginTop: 10 }}>
-                COD &amp; Online Payment (UPI, Card, Net Banking) available at checkout.
-                Free delivery on orders ₹499+.
+                Cash on Delivery (COD) available at checkout. Free delivery on all orders.
               </p>
 
               {/* Product Share Buttons */}

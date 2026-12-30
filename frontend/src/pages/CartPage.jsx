@@ -147,7 +147,7 @@ export default function CartPage() {
                   Continue Shopping
                 </Link>
                 <p className="form-note" style={{ textAlign: "center" }}>
-                  Cash on Delivery &amp; Online Payment available
+                  Cash on Delivery (COD) available · Free Delivery
                 </p>
               </aside>
             </div>

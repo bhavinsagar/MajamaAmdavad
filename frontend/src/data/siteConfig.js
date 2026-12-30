@@ -1,12 +1,12 @@
 export const siteConfig = {
-  name: "Rebikon",
-  tagline: "Skin Care, Reimagined.",
-  email: "care@rebikon.com",
+  name: "Majama Ahmedabad",
+  tagline: "Everyday Essentials, Made Simple.",
+  email: "",
   phone: "+91 73592 66824",
-  whatsapp: "https://wa.me/917359266824?text=Hi%20Rebikon!",
-  instagram: "https://www.instagram.com/rebikoncare/",
-  freeShippingThreshold: 499,
-  shippingFee: 49,
+  whatsapp: "https://wa.me/917359266824?text=Hi!",
+  instagram: "",
+  freeShippingThreshold: 0,
+  shippingFee: 0,
 };
 
 export const INDIAN_STATES = [

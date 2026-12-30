@@ -639,7 +639,7 @@ export default function CheckoutPage() {
                   <h2 className="panel-title" style={{ marginBottom: 0 }}>
                     {cp.paymentHeading || "3. Payment Method"}
                   </h2>
-                  {paymentModeInfo === "demo" && cp.showDemoBadge !== false && (
+                  {cp.onlineEnabled !== false && paymentModeInfo === "demo" && cp.showDemoBadge !== false && (
                     <span className="demo-badge">Online Payment: Test / Demo Mode</span>
                   )}
                 </div>

@@ -10,8 +10,8 @@ export const DEFAULT_SITE_SETTINGS = {
     enabled: true,
     items: [
       "ફક્ત અમદાવાદીઓ માટે જ",
-      "Free Delivery on Orders ₹499+",
-      "Cash on Delivery & Online Payment Available",
+      "Free Delivery on All Orders",
+      "Cash on Delivery (COD) Available",
     ],
   },
 
@@ -186,7 +186,7 @@ export const DEFAULT_SITE_SETTINGS = {
     eyebrow: "Simple Skincare",
     title: "Ready for honest, everyday care?",
     subtitle:
-      "Add your essentials to cart or use Buy Now for fast checkout with Cash on Delivery or Online Payment.",
+      "Add your essentials to cart or use Buy Now for fast Cash on Delivery checkout.",
     primaryBtnText: "Shop Products →",
     primaryBtnLink: "/products",
     secondaryBtnText: "Contact Us",
@@ -270,7 +270,7 @@ export const DEFAULT_SITE_SETTINGS = {
     eyebrow: "Secure Checkout",
     title: "Checkout",
     subtitle:
-      "Complete your delivery details and choose Cash on Delivery or Online Payment.",
+      "Complete your delivery details and confirm your Cash on Delivery (COD) order.",
     contactHeading: "1. Contact Details",
     fullNameLabel: "Full Name",
     fullNamePlaceholder: "Enter your full name",
@@ -296,12 +296,12 @@ export const DEFAULT_SITE_SETTINGS = {
     notesLabel: "Order / Delivery Notes (Optional)",
     notesPlaceholder: "Call before delivery, leave with security, etc.",
     paymentHeading: "3. Payment Method",
-    showDemoBadge: true,
+    showDemoBadge: false,
     codEnabled: true,
     codTitle: "Cash on Delivery (COD)",
     codFeeText: "₹0 Fee",
     codDesc: "Pay in cash or UPI when your order is delivered to your doorstep.",
-    onlineEnabled: true,
+    onlineEnabled: false,
     onlineTitle: "Online Payment (UPI / Card / Net Banking)",
     onlineBadgeText: "Instant Confirmation",
     onlineDesc: "Fast and secure prepaid checkout.",

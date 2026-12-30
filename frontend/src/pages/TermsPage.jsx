@@ -4,15 +4,15 @@ import { siteConfig } from "../data/siteConfig.js";
 const sections = [
   {
     title: "1. Acceptance of Terms",
-    body: "By browsing or placing an order on the Rebikon website, you agree to these Terms & Conditions.",
+    body: "By browsing or placing an order on the Majama Ahmedabad website, you agree to these Terms & Conditions.",
   },
   {
     title: "2. Orders & Pricing",
-    body: "All prices are listed in Indian Rupees (INR). Final order totals and shipping charges are calculated and confirmed by the server at checkout. Free delivery applies on orders of ₹499 or above.",
+    body: "All prices are listed in Indian Rupees (INR). Final order totals and shipping charges are calculated and confirmed by the server at checkout. Free delivery applies on all orders.",
   },
   {
     title: "3. Payment Options",
-    body: "We support Cash on Delivery (COD) and Online Payment (UPI, Credit/Debit Card, and Net Banking). Online payments running without live gateway keys operate in demo/test mode.",
+    body: "We support Cash on Delivery (COD) so you can pay when your order arrives at your doorstep.",
   },
   {
     title: "4. Shipping & Delivery",

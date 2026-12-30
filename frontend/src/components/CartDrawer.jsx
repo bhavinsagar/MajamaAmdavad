@@ -43,14 +43,9 @@ export default function CartDrawer() {
 
         <div className="shipping-banner">
           {totals.subtotal === 0 ? (
-            <>Free delivery on orders of ₹499 and above.</>
-          ) : totals.amountForFreeShipping > 0 ? (
-            <>
-              Add <strong>{formatINR(totals.amountForFreeShipping)}</strong> more to get{" "}
-              <strong>FREE delivery</strong>.
-            </>
+            <>Free delivery on all orders.</>
           ) : (
-            <>You unlocked <strong>FREE delivery</strong> on this order!</>
+            <>✓ <strong>FREE delivery</strong> unlocked on this order!</>
           )}
         </div>
 
