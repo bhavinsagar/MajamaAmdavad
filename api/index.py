@@ -5,6 +5,8 @@ import re
 import secrets
 import smtplib
 import sys
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 from email.mime.multipart import MIMEMultipart
@@ -105,6 +107,78 @@ def _send_html_email(to_email: str, subject: str, html_body: str, text_body: str
         return True
     except Exception:
         return False
+
+
+def _send_sms_otp(phone10: str, otp: str) -> tuple[bool, str]:
+    """Send 6-digit OTP via configured SMS provider (Fast2SMS, Twilio, or MSG91). Never falls back to email."""
+    fast2sms_key = os.getenv("FAST2SMS_API_KEY", "").strip()
+    if fast2sms_key:
+        try:
+            payload = json.dumps({
+                "route": "otp",
+                "variables_values": otp,
+                "numbers": phone10,
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://www.fast2sms.com/dev/bulkV2",
+                data=payload,
+                headers={
+                    "authorization": fast2sms_key,
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                res_data = json.loads(resp.read().decode("utf-8"))
+                if res_data.get("return"):
+                    return True, f"6-digit OTP sent via SMS to +91 {phone10}!"
+                return False, str(res_data.get("message") or "Fast2SMS rejected the request.")
+        except Exception as exc:
+            return False, f"SMS delivery failed: {exc}"
+
+    tw_sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+    tw_tok = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    tw_from = os.getenv("TWILIO_FROM_NUMBER", "").strip()
+    if tw_sid and tw_tok and tw_from:
+        try:
+            import base64
+            auth = base64.b64encode(f"{tw_sid}:{tw_tok}".encode("utf-8")).decode("ascii")
+            form = urllib.parse.urlencode({
+                "To": f"+91{phone10}",
+                "From": tw_from,
+                "Body": f"Your Majama Amdavad Admin OTP is {otp}. Valid for 10 minutes.",
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://api.twilio.com/2010-04-01/Accounts/{tw_sid}/Messages.json",
+                data=form,
+                headers={"Authorization": f"Basic {auth}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    return True, f"6-digit OTP sent via SMS to +91 {phone10}!"
+        except Exception as exc:
+            return False, f"Twilio SMS failed: {exc}"
+
+    msg91_key = os.getenv("MSG91_AUTHKEY", "").strip()
+    msg91_tpl = os.getenv("MSG91_TEMPLATE_ID", "").strip()
+    if msg91_key and msg91_tpl:
+        try:
+            url = (
+                f"https://control.msg91.com/api/v5/otp?template_id={urllib.parse.quote(msg91_tpl)}"
+                f"&mobile=91{phone10}&otp={otp}"
+            )
+            req = urllib.request.Request(url, headers={"authkey": msg91_key}, method="POST")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    return True, f"6-digit OTP sent via SMS to +91 {phone10}!"
+        except Exception as exc:
+            return False, f"MSG91 SMS failed: {exc}"
+
+    return (
+        False,
+        "SMS gateway not configured. Add FAST2SMS_API_KEY (or Twilio / MSG91) in Vercel Environment Variables to send Mobile OTP.",
+    )
 
 
 def _build_products_email_html(heading: str, intro: str, products: list, order_block_html: str = "") -> str:
@@ -274,8 +348,8 @@ def get_admin_profile(x_admin_token: str = Header(default="")):
     }
 
 
-@app.put("/api/admin/profile")
-async def update_admin_profile(
+@app.post("/api/admin/profile/request-otp")
+async def request_admin_profile_change_otp(
     request: Request,
     x_admin_token: str = Header(default=""),
 ):
@@ -284,29 +358,107 @@ async def update_admin_profile(
     if not check_connection():
         raise HTTPException(status_code=503, detail="Database unavailable.")
     body = await request.json()
-    email = str(body.get("recoveryEmail") or "").strip().lower()
-    phone = re.sub(r"\D", "", str(body.get("recoveryPhone") or ""))[-10:]
-    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
-        raise HTTPException(status_code=400, detail="Please enter a valid recovery email.")
-    if len(phone) != 10:
-        raise HTTPException(status_code=400, detail="Please enter a valid 10-digit mobile number.")
+    channel = str(body.get("channel") or "").strip().lower()
+    target = str(body.get("target") or "").strip()
 
-    get_db()["admin_auth"].update_one(
-        {"_id": "primary"},
+    if channel == "email":
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", target):
+            raise HTTPException(status_code=400, detail="Please enter a valid email address.")
+        target = target.lower()
+    elif channel == "phone":
+        digits = re.sub(r"\D", "", target)[-10:]
+        if len(digits) != 10:
+            raise HTTPException(status_code=400, detail="Please enter a valid 10-digit mobile number.")
+        target = digits
+    else:
+        raise HTTPException(status_code=400, detail="Choose email or phone.")
+
+    otp = str(secrets.randbelow(900000) + 100000)
+    otp_hash = hashlib.sha256(f"{ANALYTICS_SALT}:{otp}".encode("utf-8")).hexdigest()
+    expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+
+    get_db()["admin_otps"].update_one(
+        {"_id": f"profile_change_{channel}"},
         {
             "$set": {
-                "recoveryEmail": email,
-                "recoveryPhone": phone,
-                "updatedAt": datetime.now(timezone.utc).isoformat(),
+                "channel": channel,
+                "target": target,
+                "otpHash": otp_hash,
+                "expiresAt": expires_at,
+                "attempts": 0,
             }
         },
         upsert=True,
     )
+
+    if channel == "email":
+        html = f"""
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:20px;border:2px solid #142D4E;border-top:6px solid #800020;border-radius:12px;">
+          <h2 style="margin:0 0 8px;color:#142D4E;">Majama Amdavad — Verify New Admin Email</h2>
+          <p style="color:#334155;font-size:14px;">Enter this 6-digit OTP to confirm changing your Admin recovery email to <strong>{target}</strong>:</p>
+          <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#800020;background:#f8fafc;padding:14px;text-align:center;border-radius:10px;margin:14px 0;">
+            {otp}
+          </div>
+          <p style="color:#64748b;font-size:12px;">Valid for 10 minutes.</p>
+        </div>
+        """
+        sent = _send_html_email(
+            target,
+            f"Verify Admin Email OTP: {otp}",
+            html,
+            f"Your Majama Amdavad Admin Email verification OTP is: {otp}",
+        )
+        if not sent:
+            raise HTTPException(status_code=500, detail="Could not send OTP to that email. Check Gmail SMTP settings.")
+        return {"ok": True, "message": f"6-digit OTP sent to {target}!"}
+
+    ok_sms, sms_msg = _send_sms_otp(target, otp)
+    if not ok_sms:
+        raise HTTPException(status_code=400, detail=sms_msg)
+    return {"ok": True, "message": sms_msg}
+
+
+@app.post("/api/admin/profile/verify-save")
+async def verify_and_save_admin_profile(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    channel = str(body.get("channel") or "").strip().lower()
+    otp = str(body.get("otp") or "").strip()
+    if channel not in ("email", "phone"):
+        raise HTTPException(status_code=400, detail="Invalid channel.")
+
+    doc_id = f"profile_change_{channel}"
+    doc = get_db()["admin_otps"].find_one({"_id": doc_id})
+    if not doc:
+        raise HTTPException(status_code=400, detail="No active OTP found. Request a new OTP first.")
+    if int(doc.get("attempts") or 0) >= 5:
+        raise HTTPException(status_code=400, detail="Too many wrong attempts. Request a new OTP.")
+    if datetime.now(timezone.utc).isoformat() > str(doc.get("expiresAt") or ""):
+        raise HTTPException(status_code=400, detail="OTP expired. Request a new OTP.")
+
+    otp_hash = hashlib.sha256(f"{ANALYTICS_SALT}:{otp}".encode("utf-8")).hexdigest()
+    if not secrets.compare_digest(otp_hash, str(doc.get("otpHash") or "")):
+        get_db()["admin_otps"].update_one({"_id": doc_id}, {"$inc": {"attempts": 1}})
+        raise HTTPException(status_code=400, detail="Invalid OTP. Please try again.")
+
+    field_name = "recoveryEmail" if channel == "email" else "recoveryPhone"
+    new_val = doc["target"]
+    get_db()["admin_auth"].update_one(
+        {"_id": "primary"},
+        {"$set": {field_name: new_val, "updatedAt": datetime.now(timezone.utc).isoformat()}},
+        upsert=True,
+    )
+    get_db()["admin_otps"].delete_one({"_id": doc_id})
     return {
         "ok": True,
-        "recoveryEmail": email,
-        "recoveryPhone": phone,
-        "message": "Admin recovery email & mobile updated!",
+        field_name: new_val,
+        "message": f"Verified! Admin recovery {'email' if channel == 'email' else 'mobile'} updated to {new_val}.",
     }
 
 
@@ -355,45 +507,31 @@ async def request_admin_otp(request: Request):
         upsert=True,
     )
 
-    email_html = f"""
-    <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:20px;border:2px solid #142D4E;border-top:6px solid #800020;border-radius:12px;">
-      <h2 style="margin:0 0 8px;color:#142D4E;">Majama Amdavad — Admin Password Reset OTP</h2>
-      <p style="color:#334155;font-size:14px;">Use this 6-digit verification code to reset your Admin password (valid for 10 minutes):</p>
-      <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#800020;background:#f8fafc;padding:14px;text-align:center;border-radius:10px;margin:14px 0;">
-        {otp}
-      </div>
-      <p style="color:#64748b;font-size:12px;">Requested via: {channel.upper()} ({target}). If you did not request this, ignore this email.</p>
-    </div>
-    """
-    dest_email = target if channel == "email" else contacts["email"]
-    sent_email = _send_html_email(
-        dest_email,
-        f"Majama Amdavad Admin OTP: {otp}",
-        email_html,
-        f"Your Majama Amdavad Admin password reset OTP is: {otp} (valid for 10 minutes).",
-    )
-    # Also notify store recovery email if OTP was sent to a different email address
-    if channel == "email" and contacts["email"] and target != contacts["email"]:
-        _send_html_email(
-            contacts["email"],
-            "Security Alert: Admin OTP Requested",
-            f"<p>An Admin password reset OTP was requested for <strong>{target}</strong>.</p>",
-            f"Security Alert: An Admin password reset OTP was requested for {target}.",
+    if channel == "email":
+        email_html = f"""
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:20px;border:2px solid #142D4E;border-top:6px solid #800020;border-radius:12px;">
+          <h2 style="margin:0 0 8px;color:#142D4E;">Majama Amdavad — Admin Password Reset OTP</h2>
+          <p style="color:#334155;font-size:14px;">Use this 6-digit verification code to reset your Admin password (valid for 10 minutes):</p>
+          <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#800020;background:#f8fafc;padding:14px;text-align:center;border-radius:10px;margin:14px 0;">
+            {otp}
+          </div>
+          <p style="color:#64748b;font-size:12px;">If you did not request this, ignore this email.</p>
+        </div>
+        """
+        sent_email = _send_html_email(
+            target,
+            f"Majama Amdavad Admin OTP: {otp}",
+            email_html,
+            f"Your Majama Amdavad Admin password reset OTP is: {otp} (valid for 10 minutes).",
         )
+        if not sent_email:
+            raise HTTPException(status_code=500, detail="Could not send OTP email. Check GMAIL_USER / GMAIL_APP_PASSWORD in Vercel.")
+        return {"ok": True, "message": f"6-digit OTP sent to {target}!"}
 
-    if channel == "email" and not sent_email:
-        raise HTTPException(status_code=500, detail="Could not send OTP email. Check GMAIL_USER / GMAIL_APP_PASSWORD in Vercel.")
-
-    msg = (
-        f"6-digit OTP sent to {target}!"
-        if channel == "email"
-        else (
-            f"Mobile {target} accepted! Backup OTP sent to store Admin email (add SMS gateway key for direct SMS)."
-            if sent_email
-            else "Mobile accepted, but email backup failed. Check GMAIL_USER / GMAIL_APP_PASSWORD."
-        )
-    )
-    return {"ok": True, "message": msg}
+    ok_sms, sms_msg = _send_sms_otp(target, otp)
+    if not ok_sms:
+        raise HTTPException(status_code=400, detail=sms_msg)
+    return {"ok": True, "message": sms_msg}
 
 
 @app.post("/api/admin/forgot-password/verify-otp")
