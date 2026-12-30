@@ -1199,7 +1199,7 @@ export default function AdminPage() {
         <div className="admin-app-login-card">
           <div style={{ textAlign: "center", marginBottom: 18 }}>
             <img
-              src="/logo.png"
+              src={siteSettings.logoUrl || "/logo.png"}
               alt="Majama Ahmedabad"
               style={{ height: 66, width: "auto", objectFit: "contain", margin: "0 auto 10px" }}
             />
@@ -1417,7 +1417,7 @@ export default function AdminPage() {
     <div className="admin-app-shell">
       <header className="admin-app-header">
         <div className="admin-app-brand">
-          <img src="/logo.png" alt="Majama Ahmedabad" />
+          <img src={siteSettings.logoUrl || "/logo.png"} alt="Majama Ahmedabad" />
           <div>
             <h1>Admin App</h1>
             <p>Orders · Partners · Products · Editor</p>

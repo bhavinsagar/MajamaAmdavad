@@ -92,7 +92,7 @@ export default function Header() {
       <header className="site-header">
         <div className="container header-inner">
           <Link to="/" className="header-logo" aria-label={`${brandName} home`}>
-            <img src="/logo.png" alt={brandName} />
+            <img src={settings.logoUrl || "/logo.png"} alt={brandName} />
           </Link>
 
           <nav className="desktop-nav" aria-label="Primary navigation">

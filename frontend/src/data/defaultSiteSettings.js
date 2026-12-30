@@ -1,5 +1,6 @@
 export const DEFAULT_SITE_SETTINGS = {
   brandName: "Majama Ahmedabad",
+  logoUrl: "",
 
   topStrip: {
     enabled: true,

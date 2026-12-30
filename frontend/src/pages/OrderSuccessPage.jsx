@@ -235,8 +235,8 @@ export default function OrderSuccessPage() {
             }}
           >
             <img
-              src="/logo.png"
-              alt="Majama Amdavad"
+              src={settings.logoUrl || "/logo.png"}
+              alt={settings.brandName || "Majama Amdavad"}
               style={{ height: 88, width: "auto", objectFit: "contain", display: "block" }}
             />
             <p

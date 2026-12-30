@@ -55,7 +55,7 @@ export default function Footer() {
     <footer className="site-footer footer-centered">
       <div className="container footer-centered-inner">
         <Link to="/" className="footer-centered-logo-link" aria-label={`${brandName} home`}>
-          <img src="/logo.png" alt={brandName} className="footer-centered-logo" />
+          <img src={settings.logoUrl || "/logo.png"} alt={brandName} className="footer-centered-logo" />
         </Link>
 
         <h3 className="footer-address-heading">

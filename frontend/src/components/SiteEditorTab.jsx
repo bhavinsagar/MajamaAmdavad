@@ -12,6 +12,33 @@ import {
   saveSiteSettings,
 } from "../hooks/useSiteSettings.js";
 
+function compressLogoFile(file, maxWidth = 420) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read logo."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) {
+          h = Math.round((h * maxWidth) / w);
+          w = maxWidth;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function compressReviewPhoto(file, maxSize = 480, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -517,10 +544,10 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         <div className="editor-content-col">
       {activeGroup === "topbar" && (
         <>
-      {/* Brand Name */}
+      {/* Brand Name & Logo */}
       <SectionCard
-        title="Brand Name"
-        subtitle="Used for logo alt text and accessibility label."
+        title="Brand Name & Logo"
+        subtitle="Customize your store name and upload or link your own logo across the website."
       >
         <div className="field">
           <label htmlFor="se-brand">Brand Name</label>
@@ -530,6 +557,74 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             value={draft.brandName || ""}
             onChange={(e) => {
               setDraft((prev) => ({ ...prev, brandName: e.target.value }));
+              setDirty(true);
+            }}
+          />
+        </div>
+
+        <div className="field" style={{ marginTop: 14 }}>
+          <label>Store Logo</label>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, marginBottom: 10 }}>
+            <div
+              style={{
+                padding: "8px 14px",
+                borderRadius: 10,
+                border: "1.5px solid #cbd5e1",
+                background: "#FFFFFF",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                minWidth: 110,
+                height: 68,
+              }}
+            >
+              <img
+                src={draft.logoUrl || "/logo.png"}
+                alt={draft.brandName || "Logo Preview"}
+                style={{ maxHeight: 54, maxWidth: 160, objectFit: "contain" }}
+              />
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <label className="btn btn-outline btn-sm" style={{ cursor: "pointer", margin: 0 }}>
+                Upload Logo
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    try {
+                      const dataUrl = await compressLogoFile(file);
+                      setDraft((prev) => ({ ...prev, logoUrl: dataUrl }));
+                      setDirty(true);
+                    } catch {
+                      // fallback to raw DataURL if needed
+                    }
+                  }}
+                />
+              </label>
+              {draft.logoUrl && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => {
+                    setDraft((prev) => ({ ...prev, logoUrl: "" }));
+                    setDirty(true);
+                  }}
+                >
+                  Reset Default
+                </button>
+              )}
+            </div>
+          </div>
+          <input
+            className="input"
+            placeholder="/logo.png or https://..."
+            value={draft.logoUrl || ""}
+            onChange={(e) => {
+              setDraft((prev) => ({ ...prev, logoUrl: e.target.value }));
               setDirty(true);
             }}
           />
