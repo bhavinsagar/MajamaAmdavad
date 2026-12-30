@@ -5,7 +5,52 @@ import {
 } from "../data/defaultSiteSettings.js";
 
 const STORAGE_KEY = "site_cms_settings_v1";
+const ADMIN_TOKEN_KEY = "rebikon_admin_token_v1";
 const UPDATE_EVENT = "site-cms-settings-updated";
+
+let remoteSyncPromise = null;
+
+function syncRemoteToServer(merged) {
+  try {
+    const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
+    if (!token) return;
+    fetch("/api/admin/site-settings", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Admin-Token": token,
+      },
+      body: JSON.stringify({ settings: merged }),
+    }).catch(() => {
+      // Ignore transient network errors; localStorage already updated
+    });
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadRemoteSiteSettings() {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  if (!remoteSyncPromise) {
+    remoteSyncPromise = fetch("/api/site-settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.settings && typeof data.settings === "object") {
+          const merged = mergeSiteSettings(data.settings);
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          } catch {
+            // Ignore quota errors
+          }
+          window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: merged }));
+          return merged;
+        }
+        return null;
+      })
+      .catch(() => null);
+  }
+  return remoteSyncPromise;
+}
 
 export function readSiteSettings() {
   try {
@@ -29,6 +74,7 @@ export function saveSiteSettings(nextSettings) {
     );
   }
   window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: merged }));
+  syncRemoteToServer(merged);
   return merged;
 }
 
@@ -40,6 +86,7 @@ export function resetSiteSettings() {
   }
   const fresh = structuredClone(DEFAULT_SITE_SETTINGS);
   window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: fresh }));
+  syncRemoteToServer(fresh);
   return fresh;
 }
 
@@ -47,6 +94,8 @@ export function useSiteSettings() {
   const [settings, setSettings] = useState(() => readSiteSettings());
 
   useEffect(() => {
+    loadRemoteSiteSettings();
+
     function handleCustom(e) {
       setSettings(e.detail ? mergeSiteSettings(e.detail) : readSiteSettings());
     }

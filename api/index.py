@@ -117,3 +117,39 @@ def clear_admin_analytics(x_admin_token: str = Header(default="")):
     if check_connection():
         get_db()["visitor_analytics"].delete_many({})
     return {"ok": True}
+
+
+@app.get("/api/site-settings")
+def get_site_settings():
+    if not check_connection():
+        return {"settings": None}
+    doc = get_db()["site_settings"].find_one({"_id": "global"}, {"_id": 0})
+    return {"settings": doc.get("settings") if doc else None}
+
+
+@app.put("/api/admin/site-settings")
+async def save_admin_site_settings(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON")
+    settings_payload = body.get("settings") if isinstance(body, dict) else None
+    if not isinstance(settings_payload, dict):
+        raise HTTPException(status_code=400, detail="Missing settings object")
+    if check_connection():
+        get_db()["site_settings"].update_one(
+            {"_id": "global"},
+            {
+                "$set": {
+                    "settings": settings_payload,
+                    "updatedAt": datetime.now(timezone.utc).isoformat(),
+                }
+            },
+            upsert=True,
+        )
+    return {"ok": True}
