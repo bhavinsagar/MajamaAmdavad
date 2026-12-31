@@ -17,6 +17,7 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const modalVideoRef = useRef(null);
+  const touchStartX = useRef(null);
 
   const activeReels = (Array.isArray(reels) ? reels : [])
     .filter((r) => r && typeof r.videoUrl === "string" && r.videoUrl.trim())
@@ -41,6 +42,15 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
 
   useEffect(() => {
     setPaused(false);
+  }, [activeReelIdx]);
+
+  useEffect(() => {
+    if (activeReelIdx === null) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   }, [activeReelIdx]);
 
   if (activeReels.length === 0) return null;
@@ -215,7 +225,26 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
           aria-modal="true"
           aria-label="Product Video Reel"
         >
-          <div className="reel-modal-frame">
+          <div
+            className="reel-modal-frame"
+            onTouchStart={(e) => {
+              touchStartX.current = e.changedTouches?.[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null || activeReels.length <= 1) return;
+              const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+              const diff = endX - touchStartX.current;
+              touchStartX.current = null;
+              if (Math.abs(diff) < 40) return;
+              if (diff < 0) {
+                setActiveReelIdx((activeReelIdx + 1) % activeReels.length);
+              } else {
+                setActiveReelIdx(
+                  (activeReelIdx - 1 + activeReels.length) % activeReels.length,
+                );
+              }
+            }}
+          >
             <button
               type="button"
               className="reel-modal-close"
