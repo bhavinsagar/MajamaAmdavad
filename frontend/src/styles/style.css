@@ -4555,6 +4555,10 @@ iframe {
   background: #800020;
 }
 
+.reel-mobile-float-thumb {
+  display: none;
+}
+
 @media (max-width: 1024px) {
   .new-arrival-reels-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4565,13 +4569,261 @@ iframe {
   .new-arrival-reels-grid {
     display: flex;
     overflow-x: auto;
-    gap: 12px;
-    padding-bottom: 6px;
+    gap: 14px;
+    padding: 4px 16% 28px;
     scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .new-arrival-reels-grid::-webkit-scrollbar {
+    display: none;
   }
 
   .reel-card {
-    flex: 0 0 185px;
-    scroll-snap-align: start;
+    flex: 0 0 72%;
+    scroll-snap-align: center;
+    overflow: visible;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    position: relative;
   }
+
+  .reel-media-wrap {
+    border-radius: 16px;
+    box-shadow: 0 10px 26px rgba(20, 45, 78, 0.16);
+  }
+
+  .reel-product-bar {
+    display: none;
+  }
+
+  .reel-mobile-float-thumb {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    margin: -26px auto 0;
+    position: relative;
+    z-index: 3;
+    padding: 4px;
+    border-radius: 12px;
+    border: 2px solid #FFFFFF;
+    background: #FFFFFF;
+    box-shadow: 0 6px 16px rgba(20, 45, 78, 0.22);
+    cursor: pointer;
+  }
+
+  .reel-mobile-float-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+}
+
+/* ── Fullscreen Reel Viewer Modal ──────────────────────────────────── */
+.reel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: rgba(10, 18, 30, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reel-modal-frame {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  height: 100%;
+  max-height: 820px;
+  background: #000000;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 641px) {
+  .reel-modal-frame {
+    height: 88vh;
+    border-radius: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+  }
+}
+
+.reel-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.reel-modal-nav {
+  position: absolute;
+  top: 46%;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reel-modal-nav.prev {
+  left: 10px;
+}
+
+.reel-modal-nav.next {
+  right: 10px;
+}
+
+.reel-modal-video-box {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.reel-modal-play-indicator {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #FFFFFF;
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reel-modal-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 28px 14px 16px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reel-modal-controls-row {
+  display: flex;
+  align-items: center;
+}
+
+.reel-modal-mute-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.reel-modal-product-card {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reel-modal-product-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #FFFFFF;
+}
+
+.reel-modal-product-link img {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.reel-modal-product-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reel-modal-product-info strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reel-modal-product-info span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #FFFFFF;
+}
+
+.reel-modal-product-info s {
+  opacity: 0.7;
+  font-size: 11.5px;
+}
+
+.reel-modal-product-info em {
+  font-style: normal;
+  color: #6ee7b7;
+  font-weight: 800;
+  font-size: 11.5px;
+}
+
+.reel-modal-add-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #142D4E;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
 }

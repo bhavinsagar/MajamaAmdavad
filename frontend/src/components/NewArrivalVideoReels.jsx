@@ -1,22 +1,87 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext.jsx";
 import { formatINR } from "../data/siteConfig.js";
 import { getYouTubeEmbedUrl } from "../utils/videoHelpers.js";
 
 /**
- * Displays up to 5 vertical video reel cards below the New Arrival section,
- * each optionally linked to a product with a direct Add to Cart button.
+ * Displays up to 5 vertical video reel cards:
+ * - Desktop: 5-column grid with product bar & Add to Cart
+ * - Mobile: Centered snap carousel with peeking side cards & floating product thumbnail
+ * - Click any video: Opens Fullscreen Reel Viewer with Mute/Play, swipe/next, & Add to Cart
  */
 export default function NewArrivalVideoReels({ reels = [], products = [] }) {
   const { addToCart } = useCart();
   const [addedKey, setAddedKey] = useState("");
+  const [activeReelIdx, setActiveReelIdx] = useState(null);
+  const [muted, setMuted] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const modalVideoRef = useRef(null);
 
   const activeReels = (Array.isArray(reels) ? reels : [])
     .filter((r) => r && typeof r.videoUrl === "string" && r.videoUrl.trim())
     .slice(0, 5);
 
+  useEffect(() => {
+    if (activeReelIdx === null) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setActiveReelIdx(null);
+      if (e.key === "ArrowRight") {
+        setActiveReelIdx((i) => (i === null ? null : (i + 1) % activeReels.length));
+      }
+      if (e.key === "ArrowLeft") {
+        setActiveReelIdx((i) =>
+          i === null ? null : (i - 1 + activeReels.length) % activeReels.length,
+        );
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeReelIdx, activeReels.length]);
+
+  useEffect(() => {
+    setPaused(false);
+  }, [activeReelIdx]);
+
   if (activeReels.length === 0) return null;
+
+  function resolveProduct(reel) {
+    return (
+      (reel?.productSlug && products.find((p) => p.slug === reel.productSlug)) ||
+      null
+    );
+  }
+
+  function triggerAdd(product, key) {
+    if (!product) return;
+    addToCart(product, 1, true);
+    setAddedKey(key);
+    window.setTimeout(() => setAddedKey(""), 1400);
+  }
+
+  function toggleModalPlay() {
+    const v = modalVideoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      v.play().catch(() => {});
+      setPaused(false);
+    } else {
+      v.pause();
+      setPaused(true);
+    }
+  }
+
+  const currentReel =
+    activeReelIdx !== null ? activeReels[activeReelIdx] || null : null;
+  const currentProduct = currentReel ? resolveProduct(currentReel) : null;
+  const currentYt = currentReel
+    ? getYouTubeEmbedUrl(currentReel.videoUrl.trim(), {
+        autoplay: true,
+        mute: muted,
+        loop: true,
+        controls: true,
+      })
+    : "";
 
   return (
     <div className="new-arrival-reels-wrap">
@@ -29,9 +94,7 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
             loop: true,
             controls: false,
           });
-          const product =
-            (reel.productSlug && products.find((p) => p.slug === reel.productSlug)) ||
-            null;
+          const product = resolveProduct(reel);
           const img =
             product?.listingImage || product?.images?.[0] || "/logo.png";
           const discountPct =
@@ -46,14 +109,23 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
 
           return (
             <div key={key} className="reel-card">
-              <div className="reel-media-wrap">
+              <div
+                className="reel-media-wrap"
+                role="button"
+                tabIndex={0}
+                onClick={() => setActiveReelIdx(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") setActiveReelIdx(idx);
+                }}
+                style={{ cursor: "pointer" }}
+              >
                 {ytEmbed ? (
                   <iframe
                     className="reel-video"
                     src={ytEmbed}
-                    title={product?.name || `New Arrival Video ${idx + 1}`}
+                    title={product?.name || `Video Reel ${idx + 1}`}
                     allow="autoplay; encrypted-media; picture-in-picture"
-                    allowFullScreen
+                    style={{ pointerEvents: "none" }}
                   />
                 ) : (
                   <video
@@ -63,14 +135,26 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
                     muted
                     loop
                     playsInline
-                    controls
                   />
                 )}
                 {reel.badge?.trim() && (
-                  <span className="reel-badge">{reel.badge.trim()}</span>
+                  <span className="reel-badge">👁 {reel.badge.trim()}</span>
                 )}
               </div>
 
+              {/* Mobile Floating Center Thumbnail (matches mobile carousel style) */}
+              {product && (
+                <button
+                  type="button"
+                  className="reel-mobile-float-thumb"
+                  onClick={() => setActiveReelIdx(idx)}
+                  aria-label={`Open ${product.name} reel`}
+                >
+                  <img src={img} alt={product.name} />
+                </button>
+              )}
+
+              {/* Desktop Product Bar */}
               {product ? (
                 <div className="reel-product-bar">
                   <Link
@@ -102,18 +186,18 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
                   <button
                     type="button"
                     className="reel-add-btn"
-                    onClick={() => {
-                      addToCart(product, 1, true);
-                      setAddedKey(key);
-                      window.setTimeout(() => setAddedKey(""), 1400);
-                    }}
+                    onClick={() => triggerAdd(product, key)}
                   >
                     {addedKey === key ? "Added ✓" : "Add to Cart"}
                   </button>
                 </div>
               ) : (
                 <div className="reel-product-bar">
-                  <Link to="/products" className="reel-add-btn" style={{ textDecoration: "none" }}>
+                  <Link
+                    to="/products"
+                    className="reel-add-btn"
+                    style={{ textDecoration: "none" }}
+                  >
                     Shop Now
                   </Link>
                 </div>
@@ -122,6 +206,147 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
           );
         })}
       </div>
+
+      {/* Fullscreen Reel Modal (Opens on Click) */}
+      {currentReel && (
+        <div
+          className="reel-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product Video Reel"
+        >
+          <div className="reel-modal-frame">
+            <button
+              type="button"
+              className="reel-modal-close"
+              onClick={() => setActiveReelIdx(null)}
+              aria-label="Close video"
+            >
+              ✕
+            </button>
+
+            {activeReels.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="reel-modal-nav prev"
+                  onClick={() =>
+                    setActiveReelIdx(
+                      (activeReelIdx - 1 + activeReels.length) % activeReels.length,
+                    )
+                  }
+                  aria-label="Previous reel"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="reel-modal-nav next"
+                  onClick={() =>
+                    setActiveReelIdx((activeReelIdx + 1) % activeReels.length)
+                  }
+                  aria-label="Next reel"
+                >
+                  ›
+                </button>
+              </>
+            )}
+
+            <div className="reel-modal-video-box" onClick={toggleModalPlay}>
+              {currentYt ? (
+                <iframe
+                  src={currentYt}
+                  title={currentProduct?.name || "Reel Video"}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  style={{ width: "100%", height: "100%", border: "none" }}
+                />
+              ) : (
+                <>
+                  <video
+                    ref={modalVideoRef}
+                    src={currentReel.videoUrl.trim()}
+                    autoPlay
+                    muted={muted}
+                    loop
+                    playsInline
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                  {paused && (
+                    <span className="reel-modal-play-indicator" aria-hidden="true">
+                      ▶
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="reel-modal-bottom">
+              <div className="reel-modal-controls-row">
+                <button
+                  type="button"
+                  className="reel-modal-mute-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMuted((m) => !m);
+                  }}
+                >
+                  {muted ? "🔇 Mute" : "🔊 Sound"}
+                </button>
+              </div>
+
+              {currentProduct && (
+                <div className="reel-modal-product-card">
+                  <Link
+                    to={`/products/${currentProduct.slug}`}
+                    className="reel-modal-product-link"
+                    onClick={() => setActiveReelIdx(null)}
+                  >
+                    <img
+                      src={
+                        currentProduct.listingImage ||
+                        currentProduct.images?.[0] ||
+                        "/logo.png"
+                      }
+                      alt={currentProduct.name}
+                    />
+                    <div className="reel-modal-product-info">
+                      <strong>{currentProduct.name}</strong>
+                      <span>
+                        <b>{formatINR(currentProduct.price)}</b>
+                        {currentProduct.originalPrice > currentProduct.price && (
+                          <s>{formatINR(currentProduct.originalPrice)}</s>
+                        )}
+                        {currentProduct.originalPrice > currentProduct.price && (
+                          <em>
+                            {Math.round(
+                              ((currentProduct.originalPrice - currentProduct.price) /
+                                currentProduct.originalPrice) *
+                                100,
+                            )}
+                            % OFF
+                          </em>
+                        )}
+                      </span>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    className="reel-modal-add-btn"
+                    onClick={() =>
+                      triggerAdd(currentProduct, `modal-${activeReelIdx}`)
+                    }
+                  >
+                    {addedKey === `modal-${activeReelIdx}`
+                      ? "Added ✓"
+                      : "Add to Cart"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
