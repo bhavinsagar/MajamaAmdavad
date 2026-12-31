@@ -274,6 +274,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
   }
 
   const [reelCatFilter, setReelCatFilter] = useState({});
+  const [catUiMode, setCatUiMode] = useState("pills");
 
   function handleSave() {
     if (brandOrLogoChanged && !brandOtpToken) {
@@ -437,6 +438,49 @@ export default function SiteEditorTab({ products = [], onNotice }) {
       ? products.filter((p) => getCat(p) === selectedCat)
       : products;
 
+    const catToggle = (
+      <div
+        style={{
+          display: "inline-flex",
+          border: "1px solid var(--line)",
+          borderRadius: 8,
+          overflow: "hidden",
+          background: "#FFFFFF",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setCatUiMode("pills")}
+          style={{
+            border: "none",
+            padding: "4px 10px",
+            fontSize: 11.5,
+            fontWeight: 700,
+            cursor: "pointer",
+            background: catUiMode === "pills" ? "#142D4E" : "#FFFFFF",
+            color: catUiMode === "pills" ? "#FFFFFF" : "#142D4E",
+          }}
+        >
+          Pills
+        </button>
+        <button
+          type="button"
+          onClick={() => setCatUiMode("dropdown")}
+          style={{
+            border: "none",
+            padding: "4px 10px",
+            fontSize: 11.5,
+            fontWeight: 700,
+            cursor: "pointer",
+            background: catUiMode === "dropdown" ? "#142D4E" : "#FFFFFF",
+            color: catUiMode === "dropdown" ? "#FFFFFF" : "#142D4E",
+          }}
+        >
+          Dropdown
+        </button>
+      </div>
+    );
+
     return (
       <div className="field">
         <div
@@ -450,57 +494,64 @@ export default function SiteEditorTab({ products = [], onNotice }) {
           }}
         >
           <label style={{ margin: 0 }}>{labelText}</label>
-          <select
-            className="input"
-            style={{ maxWidth: 230, padding: "6px 10px", fontSize: 12.5 }}
-            value={selectedCat}
-            onChange={(e) =>
-              setReelCatFilter((prev) => ({
-                ...prev,
-                [filterKey]: e.target.value,
-              }))
-            }
-          >
-            <option value="">All Categories ({products.length})</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat} ({products.filter((p) => getCat(p) === cat).length})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Horizontal Category Pills (Quick 1-Click Filter) */}
-        <div className="category-pills-bar" style={{ marginBottom: 10 }}>
-          <button
-            type="button"
-            className={`category-pill${selectedCat === "" ? " active" : ""}`}
-            style={{ padding: "5px 11px", fontSize: 12 }}
-            onClick={() =>
-              setReelCatFilter((prev) => ({ ...prev, [filterKey]: "" }))
-            }
-          >
-            <span>All</span>
-            <span className="category-pill-count">{products.length}</span>
-          </button>
-          {categories.map((cat) => {
-            const count = products.filter((p) => getCat(p) === cat).length;
-            return (
-              <button
-                key={cat}
-                type="button"
-                className={`category-pill${selectedCat === cat ? " active" : ""}`}
-                style={{ padding: "5px 11px", fontSize: 12 }}
-                onClick={() =>
-                  setReelCatFilter((prev) => ({ ...prev, [filterKey]: cat }))
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            {catToggle}
+            {catUiMode === "dropdown" && (
+              <select
+                className="input"
+                style={{ maxWidth: 230, padding: "6px 10px", fontSize: 12.5 }}
+                value={selectedCat}
+                onChange={(e) =>
+                  setReelCatFilter((prev) => ({
+                    ...prev,
+                    [filterKey]: e.target.value,
+                  }))
                 }
               >
-                <span>{cat}</span>
-                <span className="category-pill-count">{count}</span>
-              </button>
-            );
-          })}
+                <option value="">All Categories ({products.length})</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat} ({products.filter((p) => getCat(p) === cat).length})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </div>
+
+        {/* Horizontal Category Pills (Shown only when Pills mode is active) */}
+        {catUiMode === "pills" && (
+          <div className="category-pills-bar" style={{ marginBottom: 10 }}>
+            <button
+              type="button"
+              className={`category-pill${selectedCat === "" ? " active" : ""}`}
+              style={{ padding: "5px 11px", fontSize: 12 }}
+              onClick={() =>
+                setReelCatFilter((prev) => ({ ...prev, [filterKey]: "" }))
+              }
+            >
+              <span>All</span>
+              <span className="category-pill-count">{products.length}</span>
+            </button>
+            {categories.map((cat) => {
+              const count = products.filter((p) => getCat(p) === cat).length;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`category-pill${selectedCat === cat ? " active" : ""}`}
+                  style={{ padding: "5px 11px", fontSize: 12 }}
+                  onClick={() =>
+                    setReelCatFilter((prev) => ({ ...prev, [filterKey]: cat }))
+                  }
+                >
+                  <span>{cat}</span>
+                  <span className="category-pill-count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div
           style={{
@@ -837,57 +888,103 @@ export default function SiteEditorTab({ products = [], onNotice }) {
                     <label style={{ margin: 0 }}>
                       Linked Product (Add to Cart) — Step 1: Select Category, Step 2: Click Product
                     </label>
-                    <select
-                      className="input"
-                      style={{ maxWidth: 230, padding: "6px 10px", fontSize: 12.5 }}
-                      value={selectedCat}
-                      onChange={(e) =>
-                        setReelCatFilter((prev) => ({
-                          ...prev,
-                          [filterKey]: e.target.value,
-                        }))
-                      }
-                    >
-                      <option value="">All Categories ({products.length})</option>
-                      {categories.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat} ({products.filter((p) => getCat(p) === cat).length})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Horizontal Category Pills (Quick 1-Click Filter) */}
-                  <div className="category-pills-bar" style={{ marginBottom: 10 }}>
-                    <button
-                      type="button"
-                      className={`category-pill${selectedCat === "" ? " active" : ""}`}
-                      style={{ padding: "5px 11px", fontSize: 12 }}
-                      onClick={() =>
-                        setReelCatFilter((prev) => ({ ...prev, [filterKey]: "" }))
-                      }
-                    >
-                      <span>All</span>
-                      <span className="category-pill-count">{products.length}</span>
-                    </button>
-                    {categories.map((cat) => {
-                      const count = products.filter((p) => getCat(p) === cat).length;
-                      return (
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          border: "1px solid var(--line)",
+                          borderRadius: 8,
+                          overflow: "hidden",
+                          background: "#FFFFFF",
+                        }}
+                      >
                         <button
-                          key={cat}
                           type="button"
-                          className={`category-pill${selectedCat === cat ? " active" : ""}`}
-                          style={{ padding: "5px 11px", fontSize: 12 }}
-                          onClick={() =>
-                            setReelCatFilter((prev) => ({ ...prev, [filterKey]: cat }))
+                          onClick={() => setCatUiMode("pills")}
+                          style={{
+                            border: "none",
+                            padding: "4px 10px",
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            background: catUiMode === "pills" ? "#142D4E" : "#FFFFFF",
+                            color: catUiMode === "pills" ? "#FFFFFF" : "#142D4E",
+                          }}
+                        >
+                          Pills
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCatUiMode("dropdown")}
+                          style={{
+                            border: "none",
+                            padding: "4px 10px",
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            background: catUiMode === "dropdown" ? "#142D4E" : "#FFFFFF",
+                            color: catUiMode === "dropdown" ? "#FFFFFF" : "#142D4E",
+                          }}
+                        >
+                          Dropdown
+                        </button>
+                      </div>
+                      {catUiMode === "dropdown" && (
+                        <select
+                          className="input"
+                          style={{ maxWidth: 230, padding: "6px 10px", fontSize: 12.5 }}
+                          value={selectedCat}
+                          onChange={(e) =>
+                            setReelCatFilter((prev) => ({
+                              ...prev,
+                              [filterKey]: e.target.value,
+                            }))
                           }
                         >
-                          <span>{cat}</span>
-                          <span className="category-pill-count">{count}</span>
-                        </button>
-                      );
-                    })}
+                          <option value="">All Categories ({products.length})</option>
+                          {categories.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat} ({products.filter((p) => getCat(p) === cat).length})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
                   </div>
+
+                  {/* Horizontal Category Pills (Shown only when Pills mode is active) */}
+                  {catUiMode === "pills" && (
+                    <div className="category-pills-bar" style={{ marginBottom: 10 }}>
+                      <button
+                        type="button"
+                        className={`category-pill${selectedCat === "" ? " active" : ""}`}
+                        style={{ padding: "5px 11px", fontSize: 12 }}
+                        onClick={() =>
+                          setReelCatFilter((prev) => ({ ...prev, [filterKey]: "" }))
+                        }
+                      >
+                        <span>All</span>
+                        <span className="category-pill-count">{products.length}</span>
+                      </button>
+                      {categories.map((cat) => {
+                        const count = products.filter((p) => getCat(p) === cat).length;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            className={`category-pill${selectedCat === cat ? " active" : ""}`}
+                            style={{ padding: "5px 11px", fontSize: 12 }}
+                            onClick={() =>
+                              setReelCatFilter((prev) => ({ ...prev, [filterKey]: cat }))
+                            }
+                          >
+                            <span>{cat}</span>
+                            <span className="category-pill-count">{count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <div
                     style={{
