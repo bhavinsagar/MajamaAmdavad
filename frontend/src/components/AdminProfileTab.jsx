@@ -289,13 +289,37 @@ export default function AdminProfileTab({ token, onNotice }) {
   }
 
   return (
-    <div style={{ maxWidth: 660, display: "grid", gap: 18 }}>
-      <div className="admin-panel-card" style={{ borderLeft: "5px solid #800020" }}>
-        <h2 style={{ margin: "0 0 6px", fontSize: 18, color: "#142D4E" }}>
-          Admin Profile &amp; Fixed OTP Recovery
-        </h2>
-        <p className="muted" style={{ margin: "0 0 16px", fontSize: 13 }}>
-          Forgot Password OTPs are sent <strong>strictly</strong> to your fixed Email (via Email) or fixed Mobile (via SMS). Changing either here requires OTP verification first.
+    <div
+      style={{
+        maxWidth: 1120,
+        margin: "0 auto",
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
+        gap: 20,
+        alignItems: "start",
+      }}
+    >
+      <div
+        className="admin-panel-card"
+        style={{
+          background: "#FFFFFF",
+          borderRadius: 16,
+          border: "1px solid #e2e8f0",
+          borderTop: "5px solid #800020",
+          padding: 24,
+          boxShadow: "0 6px 20px rgba(20, 45, 78, 0.06)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#142D4E" }}>
+            Admin Profile &amp; OTP Recovery
+          </h2>
+          <span style={{ background: "#fdf2f4", color: "#800020", border: "1px solid #800020", fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>
+            🔒 2-Step Protected
+          </span>
+        </div>
+        <p className="muted" style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.5 }}>
+          Forgot Password OTPs are sent <strong>strictly</strong> to your fixed Email or fixed Mobile. Changing either here requires OTP verification first.
         </p>
 
         {error && <div className="form-error" style={{ marginBottom: 14 }}>{error}</div>}
@@ -449,11 +473,26 @@ export default function AdminProfileTab({ token, onNotice }) {
       </div>
 
       {/* Store Brand Name & Logo (OTP Protected) */}
-      <div className="admin-panel-card" style={{ borderLeft: "5px solid #142D4E" }}>
-        <h2 style={{ margin: "0 0 6px", fontSize: 18, color: "#142D4E" }}>
-          Store Brand Name &amp; Logo
-        </h2>
-        <p className="muted" style={{ margin: "0 0 16px", fontSize: 13 }}>
+      <div
+        className="admin-panel-card"
+        style={{
+          background: "#FFFFFF",
+          borderRadius: 16,
+          border: "1px solid #e2e8f0",
+          borderTop: "5px solid #142D4E",
+          padding: 24,
+          boxShadow: "0 6px 20px rgba(20, 45, 78, 0.06)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#142D4E" }}>
+            Store Brand Name &amp; Logo
+          </h2>
+          <span style={{ background: "#eef2f7", color: "#142D4E", border: "1px solid #142D4E", fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>
+            Live Storefront
+          </span>
+        </div>
+        <p className="muted" style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.5 }}>
           Customize your store name and logo across the website. Changing either requires 6-digit OTP verification.
         </p>
 
