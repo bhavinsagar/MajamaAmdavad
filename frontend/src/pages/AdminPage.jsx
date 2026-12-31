@@ -1522,6 +1522,78 @@ export default function AdminPage() {
       </nav>
 
       <main className="admin-app-main">
+          {(() => {
+            const TAB_GUIDES = {
+              orders: {
+                title: "Orders",
+                tip: "View customer orders, change status, assign Delivery Partners, or revert accidental deliveries.",
+              },
+              partners: {
+                title: "Delivery Partners",
+                tip: "Add or manage delivery riders so they can log in to the Delivery App and update order deliveries.",
+              },
+              analytics: {
+                title: "Visitors & Leads",
+                tip: "Track Daily / Weekly / Monthly / Yearly store visitors, conversion funnel, and customer leads.",
+              },
+              ratings: {
+                title: "Ratings & Reviews",
+                tip: "Turn Website Ratings ON/OFF, share 1-time rating links, or select & delete review cards.",
+              },
+              products: {
+                title: "Products",
+                tip: "Add new products, upload photos/videos, edit prices & bullet styles, or remove items.",
+              },
+              header: {
+                title: "Header Showcase",
+                tip: "Pick up to 3 featured products for your homepage hero banner and customize their backgrounds.",
+              },
+              editor: {
+                title: "Website Editor",
+                tip: "Edit banners, homepage sections, product page, checkout & footer — then click Save All Changes.",
+              },
+              profile: {
+                title: "Profile & Brand",
+                tip: "Change Admin Username, OTP-verified Recovery Email & Mobile, and Store Brand Name / Logo.",
+              },
+            };
+            const guide = TAB_GUIDES[tab];
+            if (!guide) return null;
+            return (
+              <div
+                style={{
+                  marginBottom: 16,
+                  padding: "10px 16px",
+                  background: "#FFFFFF",
+                  border: "1px solid #d5dce6",
+                  borderLeft: "4px solid #142D4E",
+                  borderRadius: 10,
+                  display: "flex",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 8,
+                  fontSize: 13,
+                  color: "#142D4E",
+                }}
+              >
+                <span
+                  style={{
+                    background: "#800020",
+                    color: "#FFFFFF",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    padding: "2px 8px",
+                    borderRadius: 999,
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  {guide.title}
+                </span>
+                <span style={{ fontWeight: 500 }}>{guide.tip}</span>
+              </div>
+            );
+          })()}
+
           {error && <div className="form-error" style={{ marginBottom: 18 }}>{error}</div>}
           {notice && (
             <div

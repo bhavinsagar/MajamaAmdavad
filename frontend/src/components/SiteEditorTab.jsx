@@ -628,7 +628,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         <>
       {/* Top Strip */}
       <SectionCard
-        title="1. Top Blue Strip"
+        title="1. Top Highlight Strip"
         subtitle="Very top strip above header (e.g. 5000+ Happy Customers)."
         enabled={draft.topStrip?.enabled !== false}
         onToggle={() =>
@@ -649,7 +649,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
       {/* Announcement Banner */}
       <SectionCard
         title="2. Announcement Banner"
-        subtitle="Light-blue rotating bar above the logo header. Add 1 line per announcement."
+        subtitle="Rotating bar above the logo header. Add 1 line per announcement."
         enabled={draft.announcement?.enabled !== false}
         onToggle={() =>
           updateSection("announcement", {
@@ -676,7 +676,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
       {/* Ticker Banner */}
       <SectionCard
         title="3. Scrolling Ticker Bar"
-        subtitle="Moving light-blue text strip right below the header."
+        subtitle="Moving text strip right below the header."
         enabled={draft.ticker?.enabled !== false}
         onToggle={() =>
           updateSection("ticker", { enabled: !draft.ticker?.enabled })

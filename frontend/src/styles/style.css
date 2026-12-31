@@ -3279,26 +3279,28 @@ body.admin-app-mode .site-footer {
   justify-content: center;
   gap: 6px;
   padding: 10px 16px;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 10px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.06);
+  color: #FFFFFF !important;
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .admin-app-nav-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #FFFFFF !important;
 }
 
 .admin-app-nav-btn.active {
-  background: #FFFFFF;
-  color: #142D4E;
+  background: #FFFFFF !important;
+  color: #142D4E !important;
+  border-color: #FFFFFF;
   font-weight: 800;
   box-shadow: inset 0 -3px 0 #800020;
 }
