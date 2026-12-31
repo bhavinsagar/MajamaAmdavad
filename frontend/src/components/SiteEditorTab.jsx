@@ -133,10 +133,25 @@ const EDITOR_GROUPS = [
 
 export default function SiteEditorTab({ products = [], onNotice }) {
   const [draft, setDraft] = useState(() => readSiteSettings());
+  const [savedBrandSnapshot, setSavedBrandSnapshot] = useState(() => {
+    const s = readSiteSettings();
+    return { brandName: s.brandName || "Majama Ahmedabad", logoUrl: s.logoUrl || "" };
+  });
+  const [brandOtpChannel, setBrandOtpChannel] = useState("email");
+  const [brandOtpSent, setBrandOtpSent] = useState(false);
+  const [brandOtpInput, setBrandOtpInput] = useState("");
+  const [brandOtpToken, setBrandOtpToken] = useState("");
+  const [brandOtpBusy, setBrandOtpBusy] = useState(false);
+  const [brandOtpMsg, setBrandOtpMsg] = useState("");
+  const [brandOtpError, setBrandOtpError] = useState("");
   const [baseReviews, setBaseReviews] = useState([]);
   const [baseIngredients, setBaseIngredients] = useState([]);
   const [dirty, setDirty] = useState(false);
   const [activeGroup, setActiveGroup] = useState("topbar");
+
+  const brandOrLogoChanged =
+    (draft.brandName || "Majama Ahmedabad") !== savedBrandSnapshot.brandName ||
+    (draft.logoUrl || "") !== savedBrandSnapshot.logoUrl;
 
   useEffect(() => {
     let mounted = true;
@@ -205,12 +220,79 @@ export default function SiteEditorTab({ products = [], onNotice }) {
     setDirty(true);
   }
 
+  async function handleRequestBrandOtp() {
+    setBrandOtpError("");
+    setBrandOtpMsg("");
+    setBrandOtpBusy(true);
+    try {
+      const token = window.localStorage.getItem("rebikon_admin_token_v1") || "";
+      const res = await fetch("/api/admin/brand-otp/request", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Token": token,
+        },
+        body: JSON.stringify({ channel: brandOtpChannel }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not send OTP.");
+      setBrandOtpSent(true);
+      setBrandOtpMsg(data.message || "6-digit OTP sent!");
+    } catch (err) {
+      setBrandOtpError(err.message);
+    } finally {
+      setBrandOtpBusy(false);
+    }
+  }
+
+  async function handleVerifyBrandOtp() {
+    setBrandOtpError("");
+    if (brandOtpInput.trim().length !== 6) {
+      setBrandOtpError("Enter 6-digit OTP.");
+      return;
+    }
+    setBrandOtpBusy(true);
+    try {
+      const token = window.localStorage.getItem("rebikon_admin_token_v1") || "";
+      const res = await fetch("/api/admin/brand-otp/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Token": token,
+        },
+        body: JSON.stringify({ otp: brandOtpInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Invalid OTP.");
+      setBrandOtpToken(data.brandToken || "");
+      setBrandOtpMsg(data.message || "OTP verified! Now click Save Changes.");
+    } catch (err) {
+      setBrandOtpError(err.message);
+    } finally {
+      setBrandOtpBusy(false);
+    }
+  }
+
   function handleSave() {
-    const saved = saveSiteSettings(draft);
+    if (brandOrLogoChanged && !brandOtpToken) {
+      setActiveGroup("topbar");
+      setBrandOtpError("OTP verification is required to save Brand Name or Logo changes.");
+      return;
+    }
+    const saved = saveSiteSettings(draft, { brandOtpToken });
     setDraft(saved);
+    setSavedBrandSnapshot({
+      brandName: saved.brandName || "Majama Ahmedabad",
+      logoUrl: saved.logoUrl || "",
+    });
+    setBrandOtpToken("");
+    setBrandOtpSent(false);
+    setBrandOtpInput("");
+    setBrandOtpMsg("");
+    setBrandOtpError("");
     setDirty(false);
     onNotice?.(
-      "Website settings saved! All banners, text, and section changes are now live on this browser.",
+      "Website settings saved! All changes are now synced live.",
     );
   }
 
@@ -629,6 +711,102 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             }}
           />
         </div>
+
+        {brandOrLogoChanged && (
+          <div
+            style={{
+              marginTop: 14,
+              padding: 14,
+              borderRadius: 12,
+              border: "1.5px solid #800020",
+              background: "#fdf2f4",
+              display: "grid",
+              gap: 10,
+            }}
+          >
+            <strong style={{ fontSize: 13.5, color: "#800020" }}>
+              🔒 OTP Verification Required for Brand Name / Logo Change
+            </strong>
+            <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+              Verify via your fixed Admin Profile Email or Mobile Number before saving.
+            </p>
+            {brandOtpToken ? (
+              <div style={{ padding: "8px 12px", borderRadius: 8, background: "#eef2f7", color: "#142D4E", fontSize: 13, fontWeight: 700 }}>
+                ✓ {brandOtpMsg || "OTP Verified! Click Save Changes above."}
+              </div>
+            ) : (
+              <>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <button
+                    type="button"
+                    onClick={() => { setBrandOtpChannel("email"); setBrandOtpError(""); }}
+                    style={{
+                      padding: "7px 12px",
+                      borderRadius: 999,
+                      border: brandOtpChannel === "email" ? "2px solid #800020" : "1px solid #cbd5e1",
+                      background: brandOtpChannel === "email" ? "#800020" : "#FFFFFF",
+                      color: brandOtpChannel === "email" ? "#FFFFFF" : "#142D4E",
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    📧 Email OTP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setBrandOtpChannel("phone"); setBrandOtpError(""); }}
+                    style={{
+                      padding: "7px 12px",
+                      borderRadius: 999,
+                      border: brandOtpChannel === "phone" ? "2px solid #800020" : "1px solid #cbd5e1",
+                      background: brandOtpChannel === "phone" ? "#800020" : "#FFFFFF",
+                      color: brandOtpChannel === "phone" ? "#FFFFFF" : "#142D4E",
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    📱 Mobile OTP
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={brandOtpBusy}
+                    onClick={handleRequestBrandOtp}
+                  >
+                    {brandOtpBusy ? "Sending..." : "Send OTP →"}
+                  </button>
+                </div>
+                {brandOtpMsg && (
+                  <div style={{ fontSize: 12.5, fontWeight: 700, color: "#142D4E" }}>{brandOtpMsg}</div>
+                )}
+                {brandOtpSent && (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <input
+                      className="input"
+                      style={{ flex: "1 1 160px" }}
+                      maxLength={6}
+                      inputMode="numeric"
+                      value={brandOtpInput}
+                      onChange={(e) => setBrandOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={brandOtpBusy}
+                      onClick={handleVerifyBrandOtp}
+                    >
+                      {brandOtpBusy ? "Verifying..." : "Verify OTP ✓"}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {brandOtpError && <div className="form-error">{brandOtpError}</div>}
+          </div>
+        )}
       </SectionCard>
 
       {/* Top Strip */}

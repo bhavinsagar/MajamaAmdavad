@@ -804,6 +804,110 @@ def clear_admin_analytics(x_admin_token: str = Header(default="")):
     return {"ok": True}
 
 
+@app.post("/api/admin/brand-otp/request")
+async def request_brand_change_otp(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    channel = str(body.get("channel") or "email").strip().lower()
+    contacts = _get_recovery_contacts()
+
+    if channel == "email":
+        target = contacts["email"]
+        if not target:
+            raise HTTPException(status_code=400, detail="Fixed recovery email is not set in Admin Profile.")
+    elif channel == "phone":
+        target = contacts["phone"]
+        if not target:
+            raise HTTPException(status_code=400, detail="Fixed recovery mobile is not set in Admin Profile.")
+    else:
+        raise HTTPException(status_code=400, detail="Choose email or phone.")
+
+    otp = str(secrets.randbelow(900000) + 100000)
+    otp_hash = hashlib.sha256(f"{ANALYTICS_SALT}:{otp}".encode("utf-8")).hexdigest()
+    expires_at = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+
+    get_db()["admin_otps"].update_one(
+        {"_id": "brand_change"},
+        {
+            "$set": {
+                "channel": channel,
+                "target": target,
+                "otpHash": otp_hash,
+                "expiresAt": expires_at,
+                "attempts": 0,
+                "verified": False,
+                "brandToken": "",
+            }
+        },
+        upsert=True,
+    )
+
+    if channel == "email":
+        html = f"""
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:20px;border:2px solid #142D4E;border-top:6px solid #800020;border-radius:12px;">
+          <h2 style="margin:0 0 8px;color:#142D4E;">Majama Amdavad — Brand &amp; Logo Change OTP</h2>
+          <p style="color:#334155;font-size:14px;">Enter this 6-digit OTP to authorize changing your store Brand Name or Logo:</p>
+          <div style="font-size:32px;font-weight:800;letter-spacing:6px;color:#800020;background:#f8fafc;padding:14px;text-align:center;border-radius:10px;margin:14px 0;">
+            {otp}
+          </div>
+          <p style="color:#64748b;font-size:12px;">Valid for 10 minutes.</p>
+        </div>
+        """
+        sent = _send_html_email(
+            target,
+            f"Brand & Logo Change OTP: {otp}",
+            html,
+            f"Your Majama Amdavad Brand & Logo change OTP is: {otp}",
+        )
+        if not sent:
+            raise HTTPException(status_code=500, detail="Could not send OTP email. Check Gmail SMTP settings.")
+        return {"ok": True, "message": f"6-digit OTP sent to {target}!"}
+
+    ok_sms, sms_msg = _send_sms_otp(target, otp)
+    if not ok_sms:
+        raise HTTPException(status_code=400, detail=sms_msg)
+    return {"ok": True, "message": sms_msg}
+
+
+@app.post("/api/admin/brand-otp/verify")
+async def verify_brand_change_otp(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    otp = str(body.get("otp") or "").strip()
+
+    doc = get_db()["admin_otps"].find_one({"_id": "brand_change"})
+    if not doc:
+        raise HTTPException(status_code=400, detail="No active OTP found. Request a new OTP first.")
+    if int(doc.get("attempts") or 0) >= 5:
+        raise HTTPException(status_code=400, detail="Too many wrong attempts. Request a new OTP.")
+    if datetime.now(timezone.utc).isoformat() > str(doc.get("expiresAt") or ""):
+        raise HTTPException(status_code=400, detail="OTP expired. Request a new OTP.")
+
+    otp_hash = hashlib.sha256(f"{ANALYTICS_SALT}:{otp}".encode("utf-8")).hexdigest()
+    if not secrets.compare_digest(otp_hash, str(doc.get("otpHash") or "")):
+        get_db()["admin_otps"].update_one({"_id": "brand_change"}, {"$inc": {"attempts": 1}})
+        raise HTTPException(status_code=400, detail="Invalid OTP. Please try again.")
+
+    brand_token = secrets.token_urlsafe(24)
+    get_db()["admin_otps"].update_one(
+        {"_id": "brand_change"},
+        {"$set": {"verified": True, "brandToken": brand_token}},
+    )
+    return {"ok": True, "brandToken": brand_token, "message": "OTP verified! You can now save your Brand & Logo."}
+
+
 @app.get("/api/site-settings")
 def get_site_settings():
     if not check_connection():
@@ -816,6 +920,7 @@ def get_site_settings():
 async def save_admin_site_settings(
     request: Request,
     x_admin_token: str = Header(default=""),
+    x_brand_otp_token: str = Header(default=""),
 ):
     if not x_admin_token:
         raise HTTPException(status_code=401, detail="Admin authentication required.")
@@ -827,6 +932,27 @@ async def save_admin_site_settings(
     if not isinstance(settings_payload, dict):
         raise HTTPException(status_code=400, detail="Missing settings object")
     if check_connection():
+        existing_doc = get_db()["site_settings"].find_one({"_id": "global"}) or {}
+        existing_settings = existing_doc.get("settings") if isinstance(existing_doc.get("settings"), dict) else {}
+        old_brand = str(existing_settings.get("brandName") or "Majama Ahmedabad")
+        old_logo = str(existing_settings.get("logoUrl") or "")
+        new_brand = str(settings_payload.get("brandName") or "Majama Ahmedabad")
+        new_logo = str(settings_payload.get("logoUrl") or "")
+
+        if new_brand != old_brand or new_logo != old_logo:
+            otp_doc = get_db()["admin_otps"].find_one({"_id": "brand_change"})
+            if (
+                not otp_doc
+                or not otp_doc.get("verified")
+                or not x_brand_otp_token
+                or not secrets.compare_digest(x_brand_otp_token, str(otp_doc.get("brandToken") or ""))
+            ):
+                raise HTTPException(
+                    status_code=403,
+                    detail="OTP verification required to change Brand Name or Logo.",
+                )
+            get_db()["admin_otps"].delete_one({"_id": "brand_change"})
+
         get_db()["site_settings"].update_one(
             {"_id": "global"},
             {

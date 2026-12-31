@@ -10,16 +10,20 @@ const UPDATE_EVENT = "site-cms-settings-updated";
 
 let remoteSyncPromise = null;
 
-function syncRemoteToServer(merged) {
+function syncRemoteToServer(merged, options = {}) {
   try {
     const token = window.localStorage.getItem(ADMIN_TOKEN_KEY);
     if (!token) return;
+    const headers = {
+      "Content-Type": "application/json",
+      "X-Admin-Token": token,
+    };
+    if (options.brandOtpToken) {
+      headers["X-Brand-OTP-Token"] = options.brandOtpToken;
+    }
     fetch("/api/admin/site-settings", {
       method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Admin-Token": token,
-      },
+      headers,
       body: JSON.stringify({ settings: merged }),
     }).catch(() => {
       // Ignore transient network errors; localStorage already updated
@@ -62,7 +66,7 @@ export function readSiteSettings() {
   }
 }
 
-export function saveSiteSettings(nextSettings) {
+export function saveSiteSettings(nextSettings, options = {}) {
   const merged = mergeSiteSettings(nextSettings);
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
@@ -74,7 +78,7 @@ export function saveSiteSettings(nextSettings) {
     );
   }
   window.dispatchEvent(new CustomEvent(UPDATE_EVENT, { detail: merged }));
-  syncRemoteToServer(merged);
+  syncRemoteToServer(merged, options);
   return merged;
 }
 
