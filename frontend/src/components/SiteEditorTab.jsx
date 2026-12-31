@@ -549,47 +549,184 @@ export default function SiteEditorTab({ products = [], onNotice }) {
     setDirty(true);
   }
 
-  function updateNewArrivalReel(idx, patch) {
+  function updateReelList(sectionKey, listField, idx, patch) {
     setDraft((prev) => {
-      const list = Array.isArray(prev.newArrival?.videoReels)
-        ? [...prev.newArrival.videoReels]
+      const list = Array.isArray(prev[sectionKey]?.[listField])
+        ? [...prev[sectionKey][listField]]
         : [];
       list[idx] = { ...(list[idx] || { videoUrl: "", productSlug: "", badge: "" }), ...patch };
       return {
         ...prev,
-        newArrival: { ...(prev.newArrival || {}), videoReels: list },
+        [sectionKey]: { ...(prev[sectionKey] || {}), [listField]: list },
       };
     });
     setDirty(true);
   }
 
-  function addNewArrivalReel() {
+  function addReelItem(sectionKey, listField) {
     setDraft((prev) => {
-      const list = Array.isArray(prev.newArrival?.videoReels)
-        ? [...prev.newArrival.videoReels]
+      const list = Array.isArray(prev[sectionKey]?.[listField])
+        ? [...prev[sectionKey][listField]]
         : [];
       if (list.length >= 5) return prev;
       list.push({ videoUrl: "", productSlug: "", badge: "" });
       return {
         ...prev,
-        newArrival: { ...(prev.newArrival || {}), videoReels: list },
+        [sectionKey]: { ...(prev[sectionKey] || {}), [listField]: list },
       };
     });
     setDirty(true);
   }
 
-  function removeNewArrivalReel(idx) {
+  function removeReelItem(sectionKey, listField, idx) {
     setDraft((prev) => {
-      const list = (Array.isArray(prev.newArrival?.videoReels)
-        ? prev.newArrival.videoReels
+      const list = (Array.isArray(prev[sectionKey]?.[listField])
+        ? prev[sectionKey][listField]
         : []
       ).filter((_, i) => i !== idx);
       return {
         ...prev,
-        newArrival: { ...(prev.newArrival || {}), videoReels: list },
+        [sectionKey]: { ...(prev[sectionKey] || {}), [listField]: list },
       };
     });
     setDirty(true);
+  }
+
+  function renderReelEditor(sectionKey, listField, headingLabel, helperText) {
+    const reels = Array.isArray(draft[sectionKey]?.[listField])
+      ? draft[sectionKey][listField]
+      : [];
+    return (
+      <div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            marginBottom: 10,
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
+            <strong style={{ fontSize: 13.5, color: "#142D4E" }}>
+              {headingLabel} ({reels.length} / 5)
+            </strong>
+            <p className="form-note" style={{ margin: "2px 0 0" }}>
+              {helperText}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-primary"
+            disabled={reels.length >= 5}
+            onClick={() => addReelItem(sectionKey, listField)}
+          >
+            + Add Video ({reels.length}/5)
+          </button>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {reels.map((reel, idx) => (
+            <div
+              key={`${sectionKey}-${listField}-${idx}`}
+              style={{
+                border: "1px solid var(--line)",
+                borderRadius: 10,
+                padding: 12,
+                background: "var(--surface)",
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: 10,
+              }}
+            >
+              <div className="field" style={{ margin: 0 }}>
+                <label>Video #{idx + 1} URL (YouTube / Shorts / .mp4)</label>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <input
+                    className="input"
+                    placeholder="https://youtube.com/shorts/... or .mp4"
+                    value={
+                      reel.videoUrl?.startsWith("data:video/")
+                        ? "Uploaded Video File (Ready ✓)"
+                        : reel.videoUrl || ""
+                    }
+                    readOnly={reel.videoUrl?.startsWith("data:video/")}
+                    onChange={(e) =>
+                      updateReelList(sectionKey, listField, idx, { videoUrl: e.target.value })
+                    }
+                  />
+                  <label
+                    className="btn btn-sm btn-outline"
+                    style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+                  >
+                    Upload
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/*"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 2.5 * 1024 * 1024) {
+                          brandAlert("Video is larger than 2.5 MB. Please paste a YouTube Shorts / .mp4 link instead.", "Video Too Large");
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          updateReelList(sectionKey, listField, idx, {
+                            videoUrl: String(reader.result || ""),
+                          });
+                        };
+                        reader.readAsDataURL(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="field" style={{ margin: 0 }}>
+                <label>Linked Product (Add to Cart)</label>
+                <div style={{ display: "flex", gap: 6 }}>
+                  <select
+                    className="input"
+                    value={reel.productSlug || ""}
+                    onChange={(e) =>
+                      updateReelList(sectionKey, listField, idx, { productSlug: e.target.value })
+                    }
+                  >
+                    <option value="">-- Select Product --</option>
+                    {products.map((p) => (
+                      <option key={p.slug} value={p.slug}>
+                        {p.name} (₹{p.price})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="input"
+                    style={{ maxWidth: 90 }}
+                    placeholder="Badge (1.8k)"
+                    value={reel.badge || ""}
+                    onChange={(e) =>
+                      updateReelList(sectionKey, listField, idx, { badge: e.target.value })
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    style={{ color: "#800020", borderColor: "#800020" }}
+                    onClick={() => removeReelItem(sectionKey, listField, idx)}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   const trustItems = draft.trustBar?.items || [];
@@ -1400,134 +1537,56 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             borderTop: "1px solid var(--line)",
           }}
         >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 10,
-              marginBottom: 10,
-              flexWrap: "wrap",
-            }}
-          >
-            <div>
-              <strong style={{ fontSize: 13.5, color: "#142D4E" }}>
-                New Arrival Video Reels ({(draft.newArrival?.videoReels || []).length} / 5)
-              </strong>
-              <p className="form-note" style={{ margin: "2px 0 0" }}>
-                Add up to 5 vertical videos (YouTube Shorts / .mp4 URL or upload) with a linked product &amp; Add to Cart button.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn btn-sm btn-primary"
-              disabled={(draft.newArrival?.videoReels || []).length >= 5}
-              onClick={addNewArrivalReel}
-            >
-              + Add Video ({(draft.newArrival?.videoReels || []).length}/5)
-            </button>
+          {renderReelEditor(
+            "newArrival",
+            "videoReels",
+            "New Arrival Video Reels",
+            "Add up to 5 vertical videos (YouTube Shorts / .mp4 URL or upload) with a linked product & Add to Cart button.",
+          )}
+        </div>
+      </SectionCard>
+
+      {/* Bottom Video Reels Section (End of Homepage) */}
+      <SectionCard
+        title="11. Bottom Video Reels (5 Videos — Page End)"
+        subtitle="Shows 5 vertical video cards with Add to Cart buttons right at the bottom of your website (above Footer)."
+        enabled={draft.bottomVideos?.enabled === true}
+        onToggle={() =>
+          updateSection("bottomVideos", {
+            enabled: draft.bottomVideos?.enabled !== true,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Optional Heading</label>
+            <input
+              className="input"
+              placeholder="e.g. Watch & Shop"
+              value={draft.bottomVideos?.title || ""}
+              onChange={(e) =>
+                updateSection("bottomVideos", { title: e.target.value })
+              }
+            />
           </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            {(draft.newArrival?.videoReels || []).map((reel, idx) => (
-              <div
-                key={`na-reel-${idx}`}
-                style={{
-                  border: "1px solid var(--line)",
-                  borderRadius: 10,
-                  padding: 12,
-                  background: "var(--surface)",
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 10,
-                }}
-              >
-                <div className="field" style={{ margin: 0 }}>
-                  <label>Video #{idx + 1} URL (YouTube / Shorts / .mp4)</label>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <input
-                      className="input"
-                      placeholder="https://youtube.com/shorts/... or .mp4"
-                      value={
-                        reel.videoUrl?.startsWith("data:video/")
-                          ? "Uploaded Video File (Ready ✓)"
-                          : reel.videoUrl || ""
-                      }
-                      readOnly={reel.videoUrl?.startsWith("data:video/")}
-                      onChange={(e) =>
-                        updateNewArrivalReel(idx, { videoUrl: e.target.value })
-                      }
-                    />
-                    <label
-                      className="btn btn-sm btn-outline"
-                      style={{ cursor: "pointer", whiteSpace: "nowrap" }}
-                    >
-                      Upload
-                      <input
-                        type="file"
-                        accept="video/mp4,video/webm,video/*"
-                        style={{ display: "none" }}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          if (file.size > 2.5 * 1024 * 1024) {
-                            brandAlert("Video is larger than 2.5 MB. Please paste a YouTube Shorts / .mp4 link instead.", "Video Too Large");
-                            return;
-                          }
-                          const reader = new FileReader();
-                          reader.onload = () => {
-                            updateNewArrivalReel(idx, {
-                              videoUrl: String(reader.result || ""),
-                            });
-                          };
-                          reader.readAsDataURL(file);
-                          e.target.value = "";
-                        }}
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="field" style={{ margin: 0 }}>
-                  <label>Linked Product (Add to Cart)</label>
-                  <div style={{ display: "flex", gap: 6 }}>
-                    <select
-                      className="input"
-                      value={reel.productSlug || ""}
-                      onChange={(e) =>
-                        updateNewArrivalReel(idx, { productSlug: e.target.value })
-                      }
-                    >
-                      <option value="">-- Select Product --</option>
-                      {products.map((p) => (
-                        <option key={p.slug} value={p.slug}>
-                          {p.name} (₹{p.price})
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      className="input"
-                      style={{ maxWidth: 90 }}
-                      placeholder="Badge (1.8k)"
-                      value={reel.badge || ""}
-                      onChange={(e) =>
-                        updateNewArrivalReel(idx, { badge: e.target.value })
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline"
-                      style={{ color: "#800020", borderColor: "#800020" }}
-                      onClick={() => removeNewArrivalReel(idx)}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+          <div className="field">
+            <label>Optional Eyebrow</label>
+            <input
+              className="input"
+              placeholder="e.g. Customer Reels"
+              value={draft.bottomVideos?.eyebrow || ""}
+              onChange={(e) =>
+                updateSection("bottomVideos", { eyebrow: e.target.value })
+              }
+            />
           </div>
         </div>
+        {renderReelEditor(
+          "bottomVideos",
+          "reels",
+          "Bottom Page Video Reels",
+          "Add up to 5 vertical videos shown at the bottom of the homepage above Footer.",
+        )}
       </SectionCard>
 
       {/* Specials (Extra) */}

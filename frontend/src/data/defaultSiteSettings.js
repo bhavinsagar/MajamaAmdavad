@@ -127,6 +127,14 @@ export const DEFAULT_SITE_SETTINGS = {
     videoReels: [],
   },
 
+  bottomVideos: {
+    enabled: false,
+    eyebrow: "",
+    title: "",
+    subtitle: "",
+    reels: [],
+  },
+
   story: {
     enabled: true,
     eyebrow: "Our Story",

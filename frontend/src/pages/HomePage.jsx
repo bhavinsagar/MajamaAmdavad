@@ -396,6 +396,35 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      {settings.bottomVideos?.enabled &&
+        (settings.bottomVideos.reels || []).some((v) => v && v.videoUrl?.trim()) && (
+          <section className="section border-top">
+            <div className="container">
+              {(settings.bottomVideos.eyebrow?.trim() ||
+                settings.bottomVideos.title?.trim() ||
+                settings.bottomVideos.subtitle?.trim()) && (
+                <div className="section-head">
+                  <div>
+                    {settings.bottomVideos.eyebrow?.trim() && (
+                      <p className="eyebrow">{settings.bottomVideos.eyebrow}</p>
+                    )}
+                    {settings.bottomVideos.title?.trim() && (
+                      <h2 className="section-title">{settings.bottomVideos.title}</h2>
+                    )}
+                    {settings.bottomVideos.subtitle?.trim() && (
+                      <p className="lead">{settings.bottomVideos.subtitle}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+              <NewArrivalVideoReels
+                reels={settings.bottomVideos.reels}
+                products={products}
+              />
+            </div>
+          </section>
+        )}
     </>
   );
 }
