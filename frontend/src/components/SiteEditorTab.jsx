@@ -464,10 +464,42 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             <option value="">All Categories ({products.length})</option>
             {categories.map((cat) => (
               <option key={cat} value={cat}>
-                {cat}
+                {cat} ({products.filter((p) => getCat(p) === cat).length})
               </option>
             ))}
           </select>
+        </div>
+
+        {/* Horizontal Category Pills (Quick 1-Click Filter) */}
+        <div className="category-pills-bar" style={{ marginBottom: 10 }}>
+          <button
+            type="button"
+            className={`category-pill${selectedCat === "" ? " active" : ""}`}
+            style={{ padding: "5px 11px", fontSize: 12 }}
+            onClick={() =>
+              setReelCatFilter((prev) => ({ ...prev, [filterKey]: "" }))
+            }
+          >
+            <span>All</span>
+            <span className="category-pill-count">{products.length}</span>
+          </button>
+          {categories.map((cat) => {
+            const count = products.filter((p) => getCat(p) === cat).length;
+            return (
+              <button
+                key={cat}
+                type="button"
+                className={`category-pill${selectedCat === cat ? " active" : ""}`}
+                style={{ padding: "5px 11px", fontSize: 12 }}
+                onClick={() =>
+                  setReelCatFilter((prev) => ({ ...prev, [filterKey]: cat }))
+                }
+              >
+                <span>{cat}</span>
+                <span className="category-pill-count">{count}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div
@@ -819,10 +851,42 @@ export default function SiteEditorTab({ products = [], onNotice }) {
                       <option value="">All Categories ({products.length})</option>
                       {categories.map((cat) => (
                         <option key={cat} value={cat}>
-                          {cat}
+                          {cat} ({products.filter((p) => getCat(p) === cat).length})
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  {/* Horizontal Category Pills (Quick 1-Click Filter) */}
+                  <div className="category-pills-bar" style={{ marginBottom: 10 }}>
+                    <button
+                      type="button"
+                      className={`category-pill${selectedCat === "" ? " active" : ""}`}
+                      style={{ padding: "5px 11px", fontSize: 12 }}
+                      onClick={() =>
+                        setReelCatFilter((prev) => ({ ...prev, [filterKey]: "" }))
+                      }
+                    >
+                      <span>All</span>
+                      <span className="category-pill-count">{products.length}</span>
+                    </button>
+                    {categories.map((cat) => {
+                      const count = products.filter((p) => getCat(p) === cat).length;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={`category-pill${selectedCat === cat ? " active" : ""}`}
+                          style={{ padding: "5px 11px", fontSize: 12 }}
+                          onClick={() =>
+                            setReelCatFilter((prev) => ({ ...prev, [filterKey]: cat }))
+                          }
+                        >
+                          <span>{cat}</span>
+                          <span className="category-pill-count">{count}</span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div
