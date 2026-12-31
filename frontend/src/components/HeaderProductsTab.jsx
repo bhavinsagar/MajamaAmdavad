@@ -219,7 +219,7 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
 
       {uploadError && <div className="form-error">{uploadError}</div>}
 
-      {/* Hero Rating & Happy Customers Bar (Quick Edit inside Header Tab) */}
+      {/* Hero Rating, Happy Customers & Dots Bar (ON/OFF + Edit inside Header Tab) */}
       <div className="panel" style={{ padding: 18 }}>
         <div
           style={{
@@ -233,19 +233,39 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
         >
           <div>
             <h2 className="panel-title" style={{ margin: 0 }}>
-              Hero Rating &amp; Happy Customers Line
+              Hero Rating, Happy Customers &amp; Dots
             </h2>
             <p className="form-note" style={{ margin: "2px 0 0" }}>
-              Show, hide, or customize the star rating &amp; customer count shown below the Hero buttons.
+              Turn ON/OFF or edit the star rating, customer count, and slider dots below the Hero buttons.
             </p>
           </div>
-          <button
-            type="button"
-            className={`btn btn-sm ${hero.showRating !== false ? "btn-primary" : "btn-outline"}`}
-            onClick={() => updateHero({ showRating: hero.showRating === false })}
-          >
-            {hero.showRating !== false ? "Rating Line: Visible ✓" : "Rating Line: Hidden"}
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${hero.showRating !== false ? "btn-primary" : "btn-outline"}`}
+              onClick={() => updateHero({ showRating: hero.showRating === false })}
+            >
+              {hero.showRating !== false ? "Rating: ON ✓" : "Rating: OFF"}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${hero.showHappyCustomers !== false ? "btn-primary" : "btn-outline"}`}
+              onClick={() =>
+                updateHero({ showHappyCustomers: hero.showHappyCustomers === false })
+              }
+            >
+              {hero.showHappyCustomers !== false
+                ? "Happy Customers: ON ✓"
+                : "Happy Customers: OFF"}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${hero.showDots !== false ? "btn-primary" : "btn-outline"}`}
+              onClick={() => updateHero({ showDots: hero.showDots === false })}
+            >
+              {hero.showDots !== false ? "Slider Dots: ON ✓" : "Slider Dots: OFF"}
+            </button>
+          </div>
         </div>
 
         <div className="form-grid-2">
@@ -267,6 +287,7 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
               className="input"
               placeholder="e.g. 5000+ happy customers"
               value={hero.happyCustomersText || ""}
+              disabled={hero.showHappyCustomers === false}
               onChange={(e) => updateHero({ happyCustomersText: e.target.value })}
             />
           </div>

@@ -25,6 +25,8 @@ export const DEFAULT_SITE_SETTINGS = {
     enabled: true,
     showRating: true,
     ratingText: "",
+    showHappyCustomers: true,
+    showDots: true,
     happyCustomersText: "5000+ happy customers",
     defaultEyebrow: "TRUSTED QUALITY · OPEN-BOX COD",
     selectedSlugs: [],

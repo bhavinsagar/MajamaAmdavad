@@ -286,7 +286,7 @@ export default function HeroSlider({ products = [], reviews = [] }) {
                     </span>
                   )
                 ))}
-              {heroConfig.happyCustomersText?.trim() && (
+              {heroConfig.showHappyCustomers !== false && heroConfig.happyCustomersText?.trim() && (
                 <span className="hero-customers">
                   {heroConfig.happyCustomersText}
                 </span>
@@ -355,19 +355,21 @@ export default function HeroSlider({ products = [], reviews = [] }) {
           >
             ›
           </button>
-          <div className="hero-dots" role="tablist" aria-label="Slide indicators">
-            {visibleProducts.map((item, i) => (
-              <button
-                key={item.slug}
-                type="button"
-                role="tab"
-                aria-selected={i === safeIndex}
-                aria-label={`Slide ${i + 1}: ${item.name}`}
-                className={`hero-dot${i === safeIndex ? " active" : ""}`}
-                onClick={() => setIndex(i)}
-              />
-            ))}
-          </div>
+          {heroConfig.showDots !== false && (
+            <div className="hero-dots" role="tablist" aria-label="Slide indicators">
+              {visibleProducts.map((item, i) => (
+                <button
+                  key={item.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === safeIndex}
+                  aria-label={`Slide ${i + 1}: ${item.name}`}
+                  className={`hero-dot${i === safeIndex ? " active" : ""}`}
+                  onClick={() => setIndex(i)}
+                />
+              ))}
+            </div>
+          )}
         </>
       )}
     </section>
