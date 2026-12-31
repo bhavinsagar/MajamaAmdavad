@@ -132,66 +132,70 @@ export default function Footer() {
         </div>
 
         <div className="footer-centered-bottom">
-          <form
-            onSubmit={handleSubscribe}
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: 8,
-              maxWidth: 440,
-              margin: "0 auto 16px",
-            }}
-          >
-            <input
-              type="email"
-              required
-              placeholder="Enter email for product catalog & offers..."
-              value={subEmail}
-              onChange={(e) => setSubEmail(e.target.value)}
+          {f.showSubscribe !== false && (
+            <form
+              onSubmit={handleSubscribe}
               style={{
-                flex: "1 1 220px",
-                padding: "9px 12px",
-                borderRadius: 999,
-                border: "1.5px solid #142D4E",
-                fontSize: 13,
-                color: "#142D4E",
-                background: "#FFFFFF",
-              }}
-            />
-            <button
-              type="submit"
-              disabled={subBusy}
-              style={{
-                padding: "9px 18px",
-                borderRadius: 999,
-                border: "none",
-                background: "#800020",
-                color: "#FFFFFF",
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: "pointer",
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                gap: 8,
+                maxWidth: 440,
+                margin: "0 auto 16px",
               }}
             >
-              {subBusy ? "Sending..." : "Subscribe →"}
-            </button>
-            {subStatus && (
-              <p style={{ width: "100%", margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: "#142D4E" }}>
-                {subStatus}
-              </p>
-            )}
-          </form>
+              <input
+                type="email"
+                required
+                placeholder={f.subscribePlaceholder || "Enter email for product catalog & offers..."}
+                value={subEmail}
+                onChange={(e) => setSubEmail(e.target.value)}
+                style={{
+                  flex: "1 1 220px",
+                  padding: "9px 12px",
+                  borderRadius: 999,
+                  border: "1.5px solid #142D4E",
+                  fontSize: 13,
+                  color: "#142D4E",
+                  background: "#FFFFFF",
+                }}
+              />
+              <button
+                type="submit"
+                disabled={subBusy}
+                style={{
+                  padding: "9px 18px",
+                  borderRadius: 999,
+                  border: "none",
+                  background: "#800020",
+                  color: "#FFFFFF",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {subBusy ? "Sending..." : f.subscribeButtonText || "Subscribe →"}
+              </button>
+              {subStatus && (
+                <p style={{ width: "100%", margin: "4px 0 0", fontSize: 12, fontWeight: 700, color: "#142D4E" }}>
+                  {subStatus}
+                </p>
+              )}
+            </form>
+          )}
           <p className="footer-copy-line">
             {f.copyrightText || `© ${new Date().getFullYear()} | ${brandName} |`}
           </p>
-          <p className="footer-policy-line">
-            <span>·</span>
-            <Link to="/privacy">Privacy policy</Link>
-            <span>·</span>
-            <Link to="/terms">Terms of service</Link>
-            <span>·</span>
-            <Link to="/contact">Contact us</Link>
-          </p>
+          {f.showBottomLinks !== false && (
+            <p className="footer-policy-line">
+              <span>·</span>
+              <Link to="/privacy">Privacy policy</Link>
+              <span>·</span>
+              <Link to="/terms">Terms of service</Link>
+              <span>·</span>
+              <Link to="/contact">Contact us</Link>
+            </p>
+          )}
         </div>
       </div>
     </footer>

@@ -2500,6 +2500,52 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             />
           </div>
         </div>
+        <div className="form-grid-2">
+          <div className="field">
+            <label>Subscribe Placeholder Text</label>
+            <input
+              className="input"
+              placeholder="Enter email for product catalog & offers..."
+              value={draft.footer?.subscribePlaceholder || ""}
+              onChange={(e) =>
+                updateSection("footer", { subscribePlaceholder: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label>Subscribe Button Text</label>
+            <input
+              className="input"
+              placeholder="Subscribe →"
+              value={draft.footer?.subscribeButtonText || ""}
+              onChange={(e) =>
+                updateSection("footer", { subscribeButtonText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 18, marginTop: 6 }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <input
+              type="checkbox"
+              checked={draft.footer?.showSubscribe !== false}
+              onChange={(e) =>
+                updateSection("footer", { showSubscribe: e.target.checked })
+              }
+            />
+            Show Subscribe Email Box in Footer
+          </label>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+            <input
+              type="checkbox"
+              checked={draft.footer?.showBottomLinks !== false}
+              onChange={(e) =>
+                updateSection("footer", { showBottomLinks: e.target.checked })
+              }
+            />
+            Show Policy Links (Privacy / Terms / Contact)
+          </label>
+        </div>
         <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input
             type="checkbox"

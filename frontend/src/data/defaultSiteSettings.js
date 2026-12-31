@@ -322,7 +322,7 @@ export const DEFAULT_SITE_SETTINGS = {
 
   footer: {
     enabled: true,
-    tagline: "Clean formulas. Real results. Made for everyday skin.",
+    tagline: "Everyday essentials. Free delivery & Cash on Delivery.",
     addressTitle: "Our Shop Address",
     address: "",
     email: "",
@@ -331,6 +331,10 @@ export const DEFAULT_SITE_SETTINGS = {
     instagram: "",
     facebook: "",
     youtube: "",
+    showSubscribe: true,
+    subscribePlaceholder: "Enter email for product catalog & offers...",
+    subscribeButtonText: "Subscribe →",
+    showBottomLinks: true,
     copyrightText: "© 2026 Majama Ahmedabad. All rights reserved.",
     showMadeInIndia: false,
     madeInIndiaText: "",
