@@ -1081,32 +1081,85 @@ export default function SiteEditorTab({ products = [], onNotice }) {
           />
         </div>
         <div className="field">
-          <label>Choose Products ({(draft.bestsellers?.productSlugs || []).length} selected — leave empty for Auto)</label>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <label>Choose Products ({(draft.bestsellers?.productSlugs || []).length} selected)</label>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
+              gap: 10,
+            }}
+          >
             {products.map((p) => {
-              const checked = (draft.bestsellers?.productSlugs || []).includes(p.slug);
+              const selectedList = Array.isArray(draft.bestsellers?.productSlugs)
+                ? draft.bestsellers.productSlugs
+                : [];
+              const selIdx = selectedList.indexOf(p.slug);
+              const checked = selIdx !== -1;
+              const img = p.listingImage || p.images?.[0] || "/logo.png";
+              const cat = draft.productCategories?.[p.slug] || p.category || "Uncategorized";
               return (
-                <label
+                <button
                   key={p.slug}
+                  type="button"
+                  onClick={() => toggleListSlug("bestsellers", p.slug)}
                   style={{
-                    display: "inline-flex",
+                    display: "flex",
                     alignItems: "center",
-                    gap: 6,
-                    padding: "6px 10px",
-                    border: "1px solid var(--line)",
-                    borderRadius: 6,
-                    background: checked ? "#eef2f7" : "var(--surface)",
-                    fontSize: 13,
+                    gap: 10,
+                    padding: 8,
+                    borderRadius: 10,
+                    border: checked ? "2px solid #142D4E" : "1px solid var(--line)",
+                    background: checked ? "#eef2f7" : "#FFFFFF",
                     cursor: "pointer",
+                    textAlign: "left",
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleListSlug("bestsellers", p.slug)}
+                  <img
+                    src={img}
+                    alt={p.name}
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 8,
+                      objectFit: "cover",
+                      border: "1px solid var(--line)",
+                      flexShrink: 0,
+                    }}
                   />
-                  {p.name}
-                </label>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        color: "#142D4E",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {p.name}
+                    </div>
+                    <div style={{ fontSize: 11, color: "var(--mute)", marginTop: 2 }}>
+                      ₹{p.price} · {cat}
+                    </div>
+                    {checked && (
+                      <span
+                        style={{
+                          display: "inline-block",
+                          marginTop: 3,
+                          fontSize: 10.5,
+                          fontWeight: 800,
+                          color: "#FFFFFF",
+                          background: "#142D4E",
+                          borderRadius: 999,
+                          padding: "1px 7px",
+                        }}
+                      >
+                        #{selIdx + 1} ✓
+                      </span>
+                    )}
+                  </div>
+                </button>
               );
             })}
           </div>
