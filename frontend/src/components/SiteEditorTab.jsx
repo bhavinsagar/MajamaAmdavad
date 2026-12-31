@@ -273,6 +273,8 @@ export default function SiteEditorTab({ products = [], onNotice }) {
     }
   }
 
+  const [reelCatFilter, setReelCatFilter] = useState({});
+
   function handleSave() {
     if (brandOrLogoChanged && !brandOtpToken) {
       setActiveGroup("topbar");
@@ -596,6 +598,9 @@ export default function SiteEditorTab({ products = [], onNotice }) {
     const reels = Array.isArray(draft[sectionKey]?.[listField])
       ? draft[sectionKey][listField]
       : [];
+    const getCat = (p) => draft.productCategories?.[p.slug] || p.category || "Uncategorized";
+    const categories = Array.from(new Set(products.map(getCat))).sort();
+
     return (
       <div>
         <div
@@ -626,104 +631,240 @@ export default function SiteEditorTab({ products = [], onNotice }) {
           </button>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {reels.map((reel, idx) => (
-            <div
-              key={`${sectionKey}-${listField}-${idx}`}
-              style={{
-                border: "1px solid var(--line)",
-                borderRadius: 10,
-                padding: 12,
-                background: "var(--surface)",
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 10,
-              }}
-            >
-              <div className="field" style={{ margin: 0 }}>
-                <label>Video #{idx + 1} URL (YouTube / Shorts / .mp4)</label>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <input
-                    className="input"
-                    placeholder="https://youtube.com/shorts/... or .mp4"
-                    value={
-                      reel.videoUrl?.startsWith("data:video/")
-                        ? "Uploaded Video File (Ready ✓)"
-                        : reel.videoUrl || ""
-                    }
-                    readOnly={reel.videoUrl?.startsWith("data:video/")}
-                    onChange={(e) =>
-                      updateReelList(sectionKey, listField, idx, { videoUrl: e.target.value })
-                    }
-                  />
-                  <label
-                    className="btn btn-sm btn-outline"
-                    style={{ cursor: "pointer", whiteSpace: "nowrap" }}
-                  >
-                    Upload
-                    <input
-                      type="file"
-                      accept="video/mp4,video/webm,video/*"
-                      style={{ display: "none" }}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        if (file.size > 2.5 * 1024 * 1024) {
-                          brandAlert("Video is larger than 2.5 MB. Please paste a YouTube Shorts / .mp4 link instead.", "Video Too Large");
-                          return;
-                        }
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          updateReelList(sectionKey, listField, idx, {
-                            videoUrl: String(reader.result || ""),
-                          });
-                        };
-                        reader.readAsDataURL(file);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {reels.map((reel, idx) => {
+            const filterKey = `${sectionKey}-${listField}-${idx}`;
+            const selectedCat = reelCatFilter[filterKey] || "";
+            const filteredProducts = selectedCat
+              ? products.filter((p) => getCat(p) === selectedCat)
+              : products;
 
-              <div className="field" style={{ margin: 0 }}>
-                <label>Linked Product (Add to Cart)</label>
-                <div style={{ display: "flex", gap: 6 }}>
-                  <select
-                    className="input"
-                    value={reel.productSlug || ""}
-                    onChange={(e) =>
-                      updateReelList(sectionKey, listField, idx, { productSlug: e.target.value })
-                    }
+            return (
+              <div
+                key={filterKey}
+                style={{
+                  border: "1px solid var(--line)",
+                  borderRadius: 12,
+                  padding: 14,
+                  background: "var(--surface)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 12,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <strong style={{ fontSize: 13, color: "#142D4E" }}>
+                    Video #{idx + 1}
+                  </strong>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      className="input"
+                      style={{ maxWidth: 120, padding: "6px 10px", fontSize: 12 }}
+                      placeholder="Badge (e.g. 1.8k)"
+                      value={reel.badge || ""}
+                      onChange={(e) =>
+                        updateReelList(sectionKey, listField, idx, { badge: e.target.value })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      style={{ color: "#800020", borderColor: "#800020" }}
+                      onClick={() => removeReelItem(sectionKey, listField, idx)}
+                    >
+                      Remove ✕
+                    </button>
+                  </div>
+                </div>
+
+                {/* Video URL or Direct Upload */}
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Video Link (YouTube / Shorts / .mp4) OR Upload Video</label>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <input
+                      className="input"
+                      style={{ flex: 1, minWidth: 220 }}
+                      placeholder="https://youtube.com/shorts/... or .mp4"
+                      value={
+                        reel.videoUrl?.startsWith("data:video/")
+                          ? "Uploaded Video File (Ready ✓)"
+                          : reel.videoUrl || ""
+                      }
+                      readOnly={reel.videoUrl?.startsWith("data:video/")}
+                      onChange={(e) =>
+                        updateReelList(sectionKey, listField, idx, { videoUrl: e.target.value })
+                      }
+                    />
+                    <label
+                      className="btn btn-sm btn-outline"
+                      style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+                    >
+                      Upload Video
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/*"
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 2.5 * 1024 * 1024) {
+                            brandAlert("Video is larger than 2.5 MB. Please paste a YouTube Shorts / .mp4 link instead.", "Video Too Large");
+                            return;
+                          }
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            updateReelList(sectionKey, listField, idx, {
+                              videoUrl: String(reader.result || ""),
+                            });
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {reel.videoUrl && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        onClick={() => updateReelList(sectionKey, listField, idx, { videoUrl: "" })}
+                      >
+                        Clear Video
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Linked Product: Category Filter -> Visual Product Picker */}
+                <div className="field" style={{ margin: 0 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 10,
+                      flexWrap: "wrap",
+                      marginBottom: 8,
+                    }}
                   >
-                    <option value="">-- Select Product --</option>
-                    {products.map((p) => (
-                      <option key={p.slug} value={p.slug}>
-                        {p.name} (₹{p.price})
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    className="input"
-                    style={{ maxWidth: 90 }}
-                    placeholder="Badge (1.8k)"
-                    value={reel.badge || ""}
-                    onChange={(e) =>
-                      updateReelList(sectionKey, listField, idx, { badge: e.target.value })
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline"
-                    style={{ color: "#800020", borderColor: "#800020" }}
-                    onClick={() => removeReelItem(sectionKey, listField, idx)}
+                    <label style={{ margin: 0 }}>
+                      Linked Product (Add to Cart) — Step 1: Select Category, Step 2: Click Product
+                    </label>
+                    <select
+                      className="input"
+                      style={{ maxWidth: 230, padding: "6px 10px", fontSize: 12.5 }}
+                      value={selectedCat}
+                      onChange={(e) =>
+                        setReelCatFilter((prev) => ({
+                          ...prev,
+                          [filterKey]: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">All Categories ({products.length})</option>
+                      {categories.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(205px, 1fr))",
+                      gap: 8,
+                      maxHeight: 240,
+                      overflowY: "auto",
+                      padding: 2,
+                    }}
                   >
-                    ✕
-                  </button>
+                    {filteredProducts.map((p) => {
+                      const isSelected = reel.productSlug === p.slug;
+                      const img = p.listingImage || p.images?.[0] || "/logo.png";
+                      const skuText = p.sku || p.slug;
+                      return (
+                        <button
+                          key={p.slug}
+                          type="button"
+                          onClick={() =>
+                            updateReelList(sectionKey, listField, idx, {
+                              productSlug: isSelected ? "" : p.slug,
+                            })
+                          }
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 10,
+                            padding: 8,
+                            borderRadius: 10,
+                            border: isSelected ? "2px solid #142D4E" : "1px solid var(--line)",
+                            background: isSelected ? "#eef2f7" : "#FFFFFF",
+                            cursor: "pointer",
+                            textAlign: "left",
+                          }}
+                        >
+                          <img
+                            src={img}
+                            alt={p.name}
+                            style={{
+                              width: 44,
+                              height: 44,
+                              borderRadius: 8,
+                              objectFit: "cover",
+                              border: "1px solid var(--line)",
+                              flexShrink: 0,
+                            }}
+                          />
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div
+                              style={{
+                                fontSize: 12.5,
+                                fontWeight: 700,
+                                color: "#142D4E",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {p.name}
+                            </div>
+                            <div style={{ fontSize: 11, color: "var(--mute)", marginTop: 2 }}>
+                              ₹{p.price} · SKU: {skuText}
+                            </div>
+                            {isSelected && (
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  marginTop: 3,
+                                  fontSize: 10.5,
+                                  fontWeight: 800,
+                                  background: "#142D4E",
+                                  color: "#FFFFFF",
+                                  padding: "1px 8px",
+                                  borderRadius: 999,
+                                }}
+                              >
+                                Selected ✓
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     );
