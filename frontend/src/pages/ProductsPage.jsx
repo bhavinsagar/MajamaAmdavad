@@ -68,11 +68,25 @@ export default function ProductsPage() {
   }, [products, categoryMap]);
 
   const filteredProducts = useMemo(() => {
-    if (selectedCategory === "All") return products;
-    return products.filter(
-      (p) => getProductCategory(p, categoryMap) === selectedCategory,
+    const base =
+      selectedCategory === "All"
+        ? products
+        : products.filter(
+            (p) => getProductCategory(p, categoryMap) === selectedCategory,
+          );
+    const groupedSets = (settings.catalogGroups || []).filter(
+      (g) => g && g.displayMode === "grouped" && Array.isArray(g.variants) && g.variants.length > 1,
     );
-  }, [products, selectedCategory, categoryMap]);
+    if (groupedSets.length === 0) return base;
+    const seenGroups = new Set();
+    return base.filter((p) => {
+      const grp = groupedSets.find((g) => g.variants.some((v) => v.slug === p.slug));
+      if (!grp) return true;
+      if (seenGroups.has(grp.id)) return false;
+      seenGroups.add(grp.id);
+      return true;
+    });
+  }, [products, selectedCategory, categoryMap, settings.catalogGroups]);
 
   function handleSelect(cat) {
     setSelectedCategory(cat);

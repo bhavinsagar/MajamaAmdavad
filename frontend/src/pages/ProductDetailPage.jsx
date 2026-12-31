@@ -233,55 +233,107 @@ export default function ProductDetailPage() {
                 <span className="stock-pill">In Stock</span>
               </div>
 
-              {siblingVariants.length > 0 && (
-                <div style={{ margin: "18px 0 6px" }}>
-                  <p style={{ fontSize: 13, fontWeight: 700, color: "#142D4E", marginBottom: 8 }}>
-                    Select Color / Size:
-                  </p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {siblingVariants.map((variant) => {
-                      const active = variant.slug === product.slug;
-                      const label = [variant.color, variant.size]
-                        .filter(Boolean)
-                        .join(" · ");
-                      return (
-                        <Link
-                          key={variant.slug}
-                          to={`/products/${variant.slug}`}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 8,
-                            padding: "8px 14px",
-                            borderRadius: 999,
-                            border: active ? "2px solid #142D4E" : "1px solid var(--line)",
-                            background: active ? "#eef2f7" : "#FFFFFF",
-                            color: "#142D4E",
-                            fontSize: 13,
-                            fontWeight: active ? 700 : 500,
-                            textDecoration: "none",
-                          }}
-                        >
-                          {variant.colorHex && (
+              {siblingVariants.length > 0 && (() => {
+                const activeVar =
+                  siblingVariants.find((v) => v.slug === product.slug) || siblingVariants[0];
+                const activeLabel = [activeVar?.color, activeVar?.size]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div style={{ margin: "18px 0 8px" }}>
+                    <p style={{ fontSize: 13.5, fontWeight: 600, color: "#142D4E", marginBottom: 10 }}>
+                      Selected Color / Variant:{" "}
+                      <strong style={{ color: "#142D4E" }}>{activeLabel || product.name}</strong>
+                    </p>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 10,
+                      }}
+                    >
+                      {siblingVariants.map((variant) => {
+                        const active = variant.slug === product.slug;
+                        const label = [variant.color, variant.size]
+                          .filter(Boolean)
+                          .join(" · ");
+                        const relProd = related.find((r) => r.slug === variant.slug);
+                        const thumb =
+                          variant.image ||
+                          relProd?.listingImage ||
+                          relProd?.images?.[0] ||
+                          (active ? product.listingImage || product.images?.[0] : "") ||
+                          "";
+                        const vPrice = variant.price || relProd?.price || product.price;
+                        return (
+                          <Link
+                            key={variant.slug}
+                            to={`/products/${variant.slug}`}
+                            style={{
+                              width: 86,
+                              padding: 6,
+                              borderRadius: 10,
+                              border: active ? "2px solid #142D4E" : "1px solid var(--line)",
+                              background: active ? "#eef2f7" : "#FFFFFF",
+                              color: "#142D4E",
+                              textDecoration: "none",
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "center",
+                              gap: 4,
+                              boxShadow: active ? "0 2px 8px rgba(20,45,78,0.12)" : "none",
+                            }}
+                          >
+                            {thumb ? (
+                              <img
+                                src={thumb}
+                                alt={label || variant.slug}
+                                style={{
+                                  width: 68,
+                                  height: 68,
+                                  objectFit: "cover",
+                                  borderRadius: 6,
+                                  border: "1px solid rgba(0,0,0,0.08)",
+                                }}
+                              />
+                            ) : (
+                              <span
+                                style={{
+                                  width: 68,
+                                  height: 68,
+                                  borderRadius: 6,
+                                  background: variant.colorHex || "#142D4E",
+                                  border: "1px solid rgba(0,0,0,0.15)",
+                                }}
+                                aria-hidden="true"
+                              />
+                            )}
                             <span
                               style={{
-                                width: 14,
-                                height: 14,
-                                borderRadius: 999,
-                                background: variant.colorHex,
-                                border: "1px solid rgba(0,0,0,0.18)",
-                                flexShrink: 0,
+                                fontSize: 11.5,
+                                fontWeight: active ? 700 : 600,
+                                textAlign: "center",
+                                lineHeight: 1.2,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                                width: "100%",
                               }}
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span>{label || variant.slug}</span>
-                        </Link>
-                      );
-                    })}
+                            >
+                              {label || variant.slug}
+                            </span>
+                            {vPrice > 0 && (
+                              <span style={{ fontSize: 11, fontWeight: 700, color: "#800020" }}>
+                                ₹{vPrice}
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               <div className="qty-row">
                 <span className="qty-label">Quantity</span>

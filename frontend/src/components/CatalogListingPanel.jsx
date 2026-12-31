@@ -94,6 +94,7 @@ export default function CatalogListingPanel({
     createEmptyVariant(0),
     createEmptyVariant(1),
   ]);
+  const [displayMode, setDisplayMode] = useState("grouped");
   const [activeIdx, setActiveIdx] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -318,6 +319,8 @@ export default function CatalogListingPanel({
           color: (v.color || "").trim(),
           colorHex: v.colorHex || "#142D4E",
           size: (v.size || "").trim() || "Standard",
+          image: v.images?.[0] || "",
+          price: Number(v.price) || 0,
         });
       }
 
@@ -332,14 +335,18 @@ export default function CatalogListingPanel({
       const existingGroups = Array.isArray(siteSettings.catalogGroups)
         ? siteSettings.catalogGroups
         : [];
-      const nextGroups = [
-        ...existingGroups,
-        {
-          id: `cat-${Date.now()}`,
-          name: common.baseName.trim(),
-          variants: groupVariants,
-        },
-      ];
+      const nextGroups =
+        displayMode === "grouped"
+          ? [
+              ...existingGroups,
+              {
+                id: `cat-${Date.now()}`,
+                name: common.baseName.trim(),
+                displayMode: "grouped",
+                variants: groupVariants,
+              },
+            ]
+          : existingGroups;
 
       const nextOverrides = { ...(siteSettings.productPageOverrides || {}) };
       const cleanedOv = {};
@@ -392,6 +399,60 @@ export default function CatalogListingPanel({
 
   return (
     <form onSubmit={handlePublishCatalog} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* Display Mode: Ek Jode (Grouped Amazon/Flipkart) vs Alag Alag (Separate Cards) */}
+      <div
+        style={{
+          border: "1px solid var(--line)",
+          borderRadius: 10,
+          padding: 12,
+          background: "#FFFFFF",
+        }}
+      >
+        <strong style={{ fontSize: 13, color: "#142D4E", display: "block", marginBottom: 8 }}>
+          Website Display Option — Alag Alag Rakhva Che ke Ek Jode?
+        </strong>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <button
+            type="button"
+            onClick={() => setDisplayMode("grouped")}
+            style={{
+              textAlign: "left",
+              padding: "10px 12px",
+              borderRadius: 8,
+              border: displayMode === "grouped" ? "2px solid #142D4E" : "1px solid var(--line)",
+              background: displayMode === "grouped" ? "#eef2f7" : "#FFFFFF",
+              cursor: "pointer",
+            }}
+          >
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#142D4E" }}>
+              Ek Jode (Grouped — Amazon / Flipkart Style)
+            </div>
+            <div style={{ fontSize: 11.5, color: "var(--mute)", marginTop: 2 }}>
+              Shop ma 1 card dekhashe; Product Page par color photo thumbnails sathe switch thase.
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDisplayMode("separate")}
+            style={{
+              textAlign: "left",
+              padding: "10px 12px",
+              borderRadius: 8,
+              border: displayMode === "separate" ? "2px solid #142D4E" : "1px solid var(--line)",
+              background: displayMode === "separate" ? "#eef2f7" : "#FFFFFF",
+              cursor: "pointer",
+            }}
+          >
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#142D4E" }}>
+              Alag Alag (Separate Products)
+            </div>
+            <div style={{ fontSize: 11.5, color: "var(--mute)", marginTop: 2 }}>
+              Darek color / size Website par alag-alag product card tarike dekhashe.
+            </div>
+          </button>
+        </div>
+      </div>
+
       {/* Meesho-Style Horizontal Product Variant Strip */}
       <div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
