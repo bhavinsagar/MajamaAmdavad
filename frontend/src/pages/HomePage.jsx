@@ -4,6 +4,7 @@ import { api, getCachedProducts, getCachedReviews } from "../api.js";
 import FeaturedSpotlight from "../components/FeaturedSpotlight.jsx";
 import HeroSlider from "../components/HeroSlider.jsx";
 import { resolveTrustIconComponent, SparkleIcon } from "../components/Icons.jsx";
+import NewArrivalVideoReels from "../components/NewArrivalVideoReels.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import ReviewsCarousel from "../components/ReviewsCarousel.jsx";
 import { ProductGridSkeleton, SpotlightSkeleton } from "../components/Skeletons.jsx";
@@ -27,13 +28,13 @@ function pickSpotlightProducts(products, cfg) {
   return [];
 }
 
-function pickProductList(products, slugs) {
+function pickProductList(products, slugs, fallback = []) {
   if (Array.isArray(slugs) && slugs.length > 0) {
     return slugs
       .map((slug) => products.find((p) => p.slug === slug))
       .filter(Boolean);
   }
-  return [];
+  return fallback;
 }
 
 export default function HomePage() {
@@ -104,7 +105,16 @@ export default function HomePage() {
   const bestsellerProducts = pickProductList(
     products,
     settings.bestsellers?.productSlugs,
-    products.slice(0, 4),
+    products.slice(0, 8),
+  ).slice(0, 8);
+
+  const newArrivalProducts = pickProductList(
+    products,
+    settings.newArrival?.productSlugs,
+    products.slice(-4).reverse(),
+  );
+  const newArrivalVideos = (settings.newArrival?.videoReels || []).filter(
+    (v) => v && v.videoUrl?.trim(),
   );
 
   return (
@@ -178,7 +188,7 @@ export default function HomePage() {
             </div>
 
             {loading ? (
-              <ProductGridSkeleton count={4} />
+              <ProductGridSkeleton count={8} />
             ) : error ? (
               <div className="form-error">
                 {error} — Make sure the FastAPI backend and MongoDB are running.
@@ -193,6 +203,47 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      {settings.newArrival?.enabled &&
+        (loading || newArrivalProducts.length > 0 || newArrivalVideos.length > 0) && (
+          <section className="section border-bottom">
+            <div className="container">
+              <div className="section-head">
+                <div>
+                  <h2 className="section-title">
+                    {settings.newArrival.title || "New Arrival"}
+                  </h2>
+                  {settings.newArrival.subtitle?.trim() && (
+                    <p className="lead">{settings.newArrival.subtitle}</p>
+                  )}
+                </div>
+                {settings.newArrival.linkText?.trim() && (
+                  <Link to="/products" className="text-link">
+                    {settings.newArrival.linkText}
+                  </Link>
+                )}
+              </div>
+
+              {loading ? (
+                <ProductGridSkeleton count={4} />
+              ) : (
+                <>
+                  {newArrivalProducts.length > 0 && (
+                    <div className="products-grid">
+                      {newArrivalProducts.map((product) => (
+                        <ProductCard key={`new-${product.slug}`} product={product} />
+                      ))}
+                    </div>
+                  )}
+                  <NewArrivalVideoReels
+                    reels={newArrivalVideos}
+                    products={products}
+                  />
+                </>
+              )}
+            </div>
+          </section>
+        )}
 
       {settings.specials?.enabled && (
         <section className="section section-surface border-bottom">

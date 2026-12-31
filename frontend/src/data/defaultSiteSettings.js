@@ -124,6 +124,7 @@ export const DEFAULT_SITE_SETTINGS = {
     subtitle: "",
     linkText: "View all →",
     productSlugs: [],
+    videoReels: [],
   },
 
   story: {

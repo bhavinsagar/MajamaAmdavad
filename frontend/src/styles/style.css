@@ -4384,3 +4384,157 @@ iframe {
     position: static !important;
   }
 }
+
+/* ── New Arrival 5-Video Reels Row ─────────────────────────────────── */
+.new-arrival-reels-wrap {
+  margin-top: 32px;
+}
+
+.new-arrival-reels-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.reel-card {
+  background: #FFFFFF;
+  border: 1px solid #d5dce6;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 16px rgba(20, 45, 78, 0.06);
+}
+
+.reel-media-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 14;
+  background: #142D4E;
+  overflow: hidden;
+}
+
+.reel-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+  display: block;
+}
+
+.reel-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(20, 45, 78, 0.85);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.reel-product-bar {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #FFFFFF;
+  flex: 1;
+  justify-content: space-between;
+}
+
+.reel-product-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.reel-product-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid #d5dce6;
+  flex-shrink: 0;
+}
+
+.reel-product-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.reel-product-name {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #142D4E;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reel-product-price {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #142D4E;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.reel-product-mrp {
+  text-decoration: line-through;
+  color: #6b7b90;
+  font-size: 10.5px;
+}
+
+.reel-product-off {
+  color: #800020;
+  font-weight: 800;
+  font-size: 10.5px;
+}
+
+.reel-add-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #142D4E;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s ease;
+}
+
+.reel-add-btn:hover {
+  background: #800020;
+}
+
+@media (max-width: 1024px) {
+  .new-arrival-reels-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .new-arrival-reels-grid {
+    display: flex;
+    overflow-x: auto;
+    gap: 12px;
+    padding-bottom: 6px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .reel-card {
+    flex: 0 0 185px;
+    scroll-snap-align: start;
+  }
+}

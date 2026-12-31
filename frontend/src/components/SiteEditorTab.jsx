@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { brandConfirm } from "../utils/brandDialog.js";
+import { brandAlert, brandConfirm } from "../utils/brandDialog.js";
 import {
   guessTrustIcon,
   resolveTrustIconComponent,
@@ -535,12 +535,58 @@ export default function SiteEditorTab({ products = [], onNotice }) {
       const current = Array.isArray(prev[sectionKey]?.productSlugs)
         ? prev[sectionKey].productSlugs
         : [];
+      if (!current.includes(slug) && sectionKey === "bestsellers" && current.length >= 8) {
+        return prev;
+      }
       const next = current.includes(slug)
         ? current.filter((s) => s !== slug)
         : [...current, slug];
       return {
         ...prev,
         [sectionKey]: { ...(prev[sectionKey] || {}), productSlugs: next },
+      };
+    });
+    setDirty(true);
+  }
+
+  function updateNewArrivalReel(idx, patch) {
+    setDraft((prev) => {
+      const list = Array.isArray(prev.newArrival?.videoReels)
+        ? [...prev.newArrival.videoReels]
+        : [];
+      list[idx] = { ...(list[idx] || { videoUrl: "", productSlug: "", badge: "" }), ...patch };
+      return {
+        ...prev,
+        newArrival: { ...(prev.newArrival || {}), videoReels: list },
+      };
+    });
+    setDirty(true);
+  }
+
+  function addNewArrivalReel() {
+    setDraft((prev) => {
+      const list = Array.isArray(prev.newArrival?.videoReels)
+        ? [...prev.newArrival.videoReels]
+        : [];
+      if (list.length >= 5) return prev;
+      list.push({ videoUrl: "", productSlug: "", badge: "" });
+      return {
+        ...prev,
+        newArrival: { ...(prev.newArrival || {}), videoReels: list },
+      };
+    });
+    setDirty(true);
+  }
+
+  function removeNewArrivalReel(idx) {
+    setDraft((prev) => {
+      const list = (Array.isArray(prev.newArrival?.videoReels)
+        ? prev.newArrival.videoReels
+        : []
+      ).filter((_, i) => i !== idx);
+      return {
+        ...prev,
+        newArrival: { ...(prev.newArrival || {}), videoReels: list },
       };
     });
     setDirty(true);
@@ -1083,8 +1129,8 @@ export default function SiteEditorTab({ products = [], onNotice }) {
 
       {/* Best Seller Grid */}
       <SectionCard
-        title="7. Best Seller (Product Grid)"
-        subtitle="4-column Best Seller grid. Select products below (or leave unchecked to show automatically)."
+        title="7. Best Seller (Product Grid — Up to 8 Products)"
+        subtitle="4-column Best Seller grid (2 rows of 4 = 8 products). Select up to 8 products below (or leave unchecked to show automatically)."
         enabled={draft.bestsellers?.enabled !== false}
         onToggle={() =>
           updateSection("bestsellers", {
@@ -1125,7 +1171,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
           />
         </div>
         <div className="field">
-          <label>Choose Products ({(draft.bestsellers?.productSlugs || []).length} selected)</label>
+          <label>Choose Products ({(draft.bestsellers?.productSlugs || []).length} / 8 selected)</label>
           <div
             style={{
               display: "grid",
@@ -1282,10 +1328,10 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         {renderSpotlightPicker("monthSpecial", "Auto: 3rd product")}
       </SectionCard>
 
-      {/* New Arrival Grid */}
+      {/* New Arrival Grid + 5 Video Reels */}
       <SectionCard
-        title="10. New Arrival (Product Grid)"
-        subtitle="4-column New Arrival grid. Select products below (or leave unchecked to show newest automatically)."
+        title="10. New Arrival (Product Grid & 5 Video Reels)"
+        subtitle="4-column New Arrival product grid plus up to 5 vertical product video reels below it."
         enabled={draft.newArrival?.enabled !== false}
         onToggle={() =>
           updateSection("newArrival", {
@@ -1344,6 +1390,142 @@ export default function SiteEditorTab({ products = [], onNotice }) {
                 </label>
               );
             })}
+          </div>
+        </div>
+
+        <div
+          style={{
+            marginTop: 14,
+            paddingTop: 14,
+            borderTop: "1px solid var(--line)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+              marginBottom: 10,
+              flexWrap: "wrap",
+            }}
+          >
+            <div>
+              <strong style={{ fontSize: 13.5, color: "#142D4E" }}>
+                New Arrival Video Reels ({(draft.newArrival?.videoReels || []).length} / 5)
+              </strong>
+              <p className="form-note" style={{ margin: "2px 0 0" }}>
+                Add up to 5 vertical videos (YouTube Shorts / .mp4 URL or upload) with a linked product &amp; Add to Cart button.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              disabled={(draft.newArrival?.videoReels || []).length >= 5}
+              onClick={addNewArrivalReel}
+            >
+              + Add Video ({(draft.newArrival?.videoReels || []).length}/5)
+            </button>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {(draft.newArrival?.videoReels || []).map((reel, idx) => (
+              <div
+                key={`na-reel-${idx}`}
+                style={{
+                  border: "1px solid var(--line)",
+                  borderRadius: 10,
+                  padding: 12,
+                  background: "var(--surface)",
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 10,
+                }}
+              >
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Video #{idx + 1} URL (YouTube / Shorts / .mp4)</label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <input
+                      className="input"
+                      placeholder="https://youtube.com/shorts/... or .mp4"
+                      value={
+                        reel.videoUrl?.startsWith("data:video/")
+                          ? "Uploaded Video File (Ready ✓)"
+                          : reel.videoUrl || ""
+                      }
+                      readOnly={reel.videoUrl?.startsWith("data:video/")}
+                      onChange={(e) =>
+                        updateNewArrivalReel(idx, { videoUrl: e.target.value })
+                      }
+                    />
+                    <label
+                      className="btn btn-sm btn-outline"
+                      style={{ cursor: "pointer", whiteSpace: "nowrap" }}
+                    >
+                      Upload
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm,video/*"
+                        style={{ display: "none" }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          if (file.size > 2.5 * 1024 * 1024) {
+                            brandAlert("Video is larger than 2.5 MB. Please paste a YouTube Shorts / .mp4 link instead.", "Video Too Large");
+                            return;
+                          }
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            updateNewArrivalReel(idx, {
+                              videoUrl: String(reader.result || ""),
+                            });
+                          };
+                          reader.readAsDataURL(file);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="field" style={{ margin: 0 }}>
+                  <label>Linked Product (Add to Cart)</label>
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <select
+                      className="input"
+                      value={reel.productSlug || ""}
+                      onChange={(e) =>
+                        updateNewArrivalReel(idx, { productSlug: e.target.value })
+                      }
+                    >
+                      <option value="">-- Select Product --</option>
+                      {products.map((p) => (
+                        <option key={p.slug} value={p.slug}>
+                          {p.name} (₹{p.price})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      className="input"
+                      style={{ maxWidth: 90 }}
+                      placeholder="Badge (1.8k)"
+                      value={reel.badge || ""}
+                      onChange={(e) =>
+                        updateNewArrivalReel(idx, { badge: e.target.value })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      style={{ color: "#800020", borderColor: "#800020" }}
+                      onClick={() => removeNewArrivalReel(idx)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </SectionCard>
