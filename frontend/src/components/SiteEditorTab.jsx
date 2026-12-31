@@ -418,21 +418,53 @@ export default function SiteEditorTab({ products = [], onNotice }) {
     setDirty(true);
   }
 
-  function renderSpotlightPicker(sectionKey, fallbackLabel) {
-    const cfg = draft[sectionKey] || {};
-    const selected =
-      Array.isArray(cfg.productSlugs) && cfg.productSlugs.length > 0
-        ? cfg.productSlugs
-        : cfg.productSlug
-          ? [cfg.productSlug]
-          : [];
+  function renderCategorizedProductPicker({
+    filterKey,
+    labelText,
+    selectedSlugs,
+    onToggle,
+    maxCount = 0,
+  }) {
+    const getCat = (p) => draft.productCategories?.[p.slug] || p.category || "Uncategorized";
+    const categories = Array.from(new Set(products.map(getCat))).sort();
+    const selectedCat = reelCatFilter[filterKey] || "";
+    const filtered = selectedCat
+      ? products.filter((p) => getCat(p) === selectedCat)
+      : products;
 
     return (
       <div className="field">
-        <label>
-          Select Products (Max 3) — {selected.length} / 3 Selected
-          {selected.length === 0 ? ` (${fallbackLabel})` : ""}
-        </label>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            flexWrap: "wrap",
+            marginBottom: 8,
+          }}
+        >
+          <label style={{ margin: 0 }}>{labelText}</label>
+          <select
+            className="input"
+            style={{ maxWidth: 230, padding: "6px 10px", fontSize: 12.5 }}
+            value={selectedCat}
+            onChange={(e) =>
+              setReelCatFilter((prev) => ({
+                ...prev,
+                [filterKey]: e.target.value,
+              }))
+            }
+          >
+            <option value="">All Categories ({products.length})</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div
           style={{
             display: "grid",
@@ -440,17 +472,18 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             gap: 10,
           }}
         >
-          {products.map((p) => {
-            const slotIdx = selected.indexOf(p.slug);
+          {filtered.map((p) => {
+            const slotIdx = selectedSlugs.indexOf(p.slug);
             const checked = slotIdx !== -1;
-            const disabled = !checked && selected.length >= 3;
-            const cover = p.listingImage || p.images?.[0] || "";
+            const disabled = Boolean(maxCount && !checked && selectedSlugs.length >= maxCount);
+            const cover = p.listingImage || p.images?.[0] || "/logo.png";
+            const skuText = p.sku || p.slug;
             return (
               <button
                 key={p.slug}
                 type="button"
                 disabled={disabled}
-                onClick={() => toggleSpotlightSlug(sectionKey, p.slug, 3)}
+                onClick={() => onToggle(p.slug)}
                 style={{
                   textAlign: "left",
                   padding: 10,
@@ -464,38 +497,25 @@ export default function SiteEditorTab({ products = [], onNotice }) {
                   alignItems: "center",
                 }}
               >
-                <div
+                <img
+                  src={cover}
+                  alt={p.name}
                   style={{
                     width: 46,
                     height: 46,
                     borderRadius: 6,
-                    overflow: "hidden",
+                    objectFit: "cover",
                     border: "1px solid var(--line)",
                     background: "var(--surface)",
                     flexShrink: 0,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 9,
-                    color: "var(--mute)",
                   }}
-                >
-                  {cover ? (
-                    <img
-                      src={cover}
-                      alt={p.name}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                    />
-                  ) : (
-                    "No Img"
-                  )}
-                </div>
-                <div style={{ minWidth: 0 }}>
+                />
+                <div style={{ minWidth: 0, flex: 1 }}>
                   <p
                     style={{
                       margin: 0,
-                      fontSize: 12,
-                      fontWeight: 600,
+                      fontSize: 12.5,
+                      fontWeight: 700,
                       color: "#142D4E",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
@@ -505,18 +525,18 @@ export default function SiteEditorTab({ products = [], onNotice }) {
                     {p.name}
                   </p>
                   <p style={{ margin: "2px 0 0", fontSize: 11, color: "var(--mute)" }}>
-                    ₹{p.price}
+                    ₹{p.price} · SKU: {skuText}
                   </p>
                   {checked && (
                     <span
                       style={{
                         display: "inline-block",
                         marginTop: 3,
-                        fontSize: 10,
-                        fontWeight: 700,
+                        fontSize: 10.5,
+                        fontWeight: 800,
                         background: "#142D4E",
                         color: "#FFFFFF",
-                        padding: "1px 7px",
+                        padding: "1px 8px",
                         borderRadius: 999,
                       }}
                     >
@@ -530,6 +550,24 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         </div>
       </div>
     );
+  }
+
+  function renderSpotlightPicker(sectionKey, fallbackLabel) {
+    const cfg = draft[sectionKey] || {};
+    const selected =
+      Array.isArray(cfg.productSlugs) && cfg.productSlugs.length > 0
+        ? cfg.productSlugs
+        : cfg.productSlug
+          ? [cfg.productSlug]
+          : [];
+
+    return renderCategorizedProductPicker({
+      filterKey: `spotlight-${sectionKey}`,
+      labelText: `Select Products (Max 3) — ${selected.length} / 3 Selected${selected.length === 0 ? ` (${fallbackLabel})` : ""}`,
+      selectedSlugs: selected,
+      onToggle: (slug) => toggleSpotlightSlug(sectionKey, slug, 3),
+      maxCount: 3,
+    });
   }
 
   function toggleListSlug(sectionKey, slug) {
@@ -1448,90 +1486,15 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             }
           />
         </div>
-        <div className="field">
-          <label>Choose Products ({(draft.bestsellers?.productSlugs || []).length} / 8 selected)</label>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
-              gap: 10,
-            }}
-          >
-            {products.map((p) => {
-              const selectedList = Array.isArray(draft.bestsellers?.productSlugs)
-                ? draft.bestsellers.productSlugs
-                : [];
-              const selIdx = selectedList.indexOf(p.slug);
-              const checked = selIdx !== -1;
-              const img = p.listingImage || p.images?.[0] || "/logo.png";
-              const cat = draft.productCategories?.[p.slug] || p.category || "Uncategorized";
-              return (
-                <button
-                  key={p.slug}
-                  type="button"
-                  onClick={() => toggleListSlug("bestsellers", p.slug)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 10,
-                    padding: 8,
-                    borderRadius: 10,
-                    border: checked ? "2px solid #142D4E" : "1px solid var(--line)",
-                    background: checked ? "#eef2f7" : "#FFFFFF",
-                    cursor: "pointer",
-                    textAlign: "left",
-                  }}
-                >
-                  <img
-                    src={img}
-                    alt={p.name}
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 8,
-                      objectFit: "cover",
-                      border: "1px solid var(--line)",
-                      flexShrink: 0,
-                    }}
-                  />
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div
-                      style={{
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        color: "#142D4E",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {p.name}
-                    </div>
-                    <div style={{ fontSize: 11, color: "var(--mute)", marginTop: 2 }}>
-                      ₹{p.price} · {cat}
-                    </div>
-                    {checked && (
-                      <span
-                        style={{
-                          display: "inline-block",
-                          marginTop: 3,
-                          fontSize: 10.5,
-                          fontWeight: 800,
-                          color: "#FFFFFF",
-                          background: "#142D4E",
-                          borderRadius: 999,
-                          padding: "1px 7px",
-                        }}
-                      >
-                        #{selIdx + 1} ✓
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {renderCategorizedProductPicker({
+          filterKey: "grid-bestsellers",
+          labelText: `Choose Products (${(draft.bestsellers?.productSlugs || []).length} / 8 selected)`,
+          selectedSlugs: Array.isArray(draft.bestsellers?.productSlugs)
+            ? draft.bestsellers.productSlugs
+            : [],
+          onToggle: (slug) => toggleListSlug("bestsellers", slug),
+          maxCount: 8,
+        })}
       </SectionCard>
 
       {/* #This Week Special */}
@@ -1639,37 +1602,14 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             />
           </div>
         </div>
-        <div className="field">
-          <label>Choose Products ({(draft.newArrival?.productSlugs || []).length} selected — leave empty for Auto)</label>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {products.map((p) => {
-              const checked = (draft.newArrival?.productSlugs || []).includes(p.slug);
-              return (
-                <label
-                  key={p.slug}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "6px 10px",
-                    border: "1px solid var(--line)",
-                    borderRadius: 6,
-                    background: checked ? "#eef2f7" : "var(--surface)",
-                    fontSize: 13,
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => toggleListSlug("newArrival", p.slug)}
-                  />
-                  {p.name}
-                </label>
-              );
-            })}
-          </div>
-        </div>
+        {renderCategorizedProductPicker({
+          filterKey: "grid-newArrival",
+          labelText: `Choose Products (${(draft.newArrival?.productSlugs || []).length} selected — leave empty for Auto)`,
+          selectedSlugs: Array.isArray(draft.newArrival?.productSlugs)
+            ? draft.newArrival.productSlugs
+            : [],
+          onToggle: (slug) => toggleListSlug("newArrival", slug),
+        })}
 
         <div
           style={{
