@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { brandAlert, brandConfirm } from "../utils/brandDialog.js";
+import VideoClipStudioModal from "./VideoClipStudioModal.jsx";
 import {
   guessTrustIcon,
   resolveTrustIconComponent,
@@ -275,6 +276,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
 
   const [reelCatFilter, setReelCatFilter] = useState({});
   const [catUiMode, setCatUiMode] = useState("pills");
+  const [studioTarget, setStudioTarget] = useState(null);
 
   function handleSave() {
     if (brandOrLogoChanged && !brandOtpToken) {
@@ -847,7 +849,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
                           const file = e.target.files?.[0];
                           if (!file) return;
                           if (file.size > 2.5 * 1024 * 1024) {
-                            brandAlert("Video is larger than 2.5 MB. Please paste a YouTube Shorts / .mp4 link instead.", "Video Too Large");
+                            brandAlert("Video is larger than 2.5 MB. Use '✂️ Cut & Merge (5–8)' button next to Upload to trim & compress it!", "Video Too Large");
                             return;
                           }
                           const reader = new FileReader();
@@ -861,6 +863,14 @@ export default function SiteEditorTab({ products = [], onNotice }) {
                         }}
                       />
                     </label>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      style={{ whiteSpace: "nowrap" }}
+                      onClick={() => setStudioTarget({ sectionKey, listField, idx })}
+                    >
+                      ✂️ Cut &amp; Merge (5–8)
+                    </button>
                     {reel.videoUrl && (
                       <button
                         type="button"
@@ -3185,6 +3195,17 @@ export default function SiteEditorTab({ products = [], onNotice }) {
       </div>
         </div>
       </div>
+
+      <VideoClipStudioModal
+        open={Boolean(studioTarget)}
+        onClose={() => setStudioTarget(null)}
+        onApplyVideo={(dataUrl) => {
+          if (!studioTarget) return;
+          updateReelList(studioTarget.sectionKey, studioTarget.listField, studioTarget.idx, {
+            videoUrl: dataUrl,
+          });
+        }}
+      />
     </div>
   );
 }
