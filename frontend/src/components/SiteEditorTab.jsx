@@ -426,7 +426,12 @@ export default function SiteEditorTab({ products = [], onNotice }) {
     maxCount = 0,
   }) {
     const getCat = (p) => draft.productCategories?.[p.slug] || p.category || "Uncategorized";
-    const categories = Array.from(new Set(products.map(getCat))).sort();
+    const categories = Array.from(
+      new Set([
+        ...(Array.isArray(draft.categories) ? draft.categories : []),
+        ...products.map(getCat),
+      ]),
+    ).filter(Boolean).sort();
     const selectedCat = reelCatFilter[filterKey] || "";
     const filtered = selectedCat
       ? products.filter((p) => getCat(p) === selectedCat)
@@ -637,7 +642,12 @@ export default function SiteEditorTab({ products = [], onNotice }) {
       ? draft[sectionKey][listField]
       : [];
     const getCat = (p) => draft.productCategories?.[p.slug] || p.category || "Uncategorized";
-    const categories = Array.from(new Set(products.map(getCat))).sort();
+    const categories = Array.from(
+      new Set([
+        ...(Array.isArray(draft.categories) ? draft.categories : []),
+        ...products.map(getCat),
+      ]),
+    ).filter(Boolean).sort();
 
     return (
       <div>
