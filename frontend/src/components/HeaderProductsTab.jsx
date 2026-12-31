@@ -1071,117 +1071,159 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
 
                     {showRightMedia && (
                       <>
-                        {/* Active Main Image Preview + Quick Pick from Product's Uploaded Photos */}
-                        <div
-                          style={{
-                            display: "flex",
-                            flexWrap: "wrap",
-                            gap: 12,
-                            alignItems: "center",
-                            padding: 10,
-                            borderRadius: 6,
-                            background: "var(--surface)",
-                            border: "1px solid var(--line)",
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: 72,
-                              height: 72,
-                              borderRadius: 6,
-                              overflow: "hidden",
-                              border: "2px solid #142D4E",
-                              background: "#FFFFFF",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontSize: 10,
-                              color: "var(--mute)",
-                              flexShrink: 0,
-                            }}
-                          >
-                            {previewBgImg ? (
-                              <img
-                                src={previewBgImg}
-                                alt={product.name}
-                                style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                              />
-                            ) : (
-                              "No Img"
-                            )}
-                          </div>
-                          <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1 }}>
-                            <strong style={{ fontSize: 12, color: "#142D4E" }}>
-                              {customImage
-                                ? "Main Hero Image: Custom Uploaded Photo ✓"
-                                : "Main Hero Image: Default Product Photo"}
-                            </strong>
-                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                              <label className="btn btn-primary btn-sm" style={{ cursor: "pointer" }}>
-                                {uploadingKey === `png-${slug}` ? "Uploading..." : "📤 Upload Custom PNG / JPG"}
-                                <input
-                                  type="file"
-                                  accept="image/png,image/webp,image/jpeg,image/*"
-                                  onChange={(e) => handleUploadCustomPng(slug, e)}
-                                  style={{ display: "none" }}
-                                />
-                              </label>
-                              {customImage && (
-                                <button
-                                  type="button"
-                                  className="btn btn-outline btn-sm"
-                                  onClick={() => updateSlide(slug, { customImage: "" })}
+                        {/* Active Main Image Preview + Quick Pick (Respects Desktop vs Mobile Mode!) */}
+                        {(() => {
+                          const isMobMode = previewDevice === "mobile";
+                          const activeFieldImg = isMobMode
+                            ? slideCfg.mobileImage || ""
+                            : customImage;
+                          const shownPreview = isMobMode
+                            ? slideCfg.mobileImage || previewBgImg
+                            : previewBgImg;
+                          return (
+                            <>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  gap: 12,
+                                  alignItems: "center",
+                                  padding: 10,
+                                  borderRadius: 6,
+                                  background: "var(--surface)",
+                                  border: "1px solid var(--line)",
+                                }}
+                              >
+                                <div
+                                  style={{
+                                    width: 72,
+                                    height: 72,
+                                    borderRadius: 6,
+                                    overflow: "hidden",
+                                    border: "2px solid #142D4E",
+                                    background: "#FFFFFF",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontSize: 10,
+                                    color: "var(--mute)",
+                                    flexShrink: 0,
+                                  }}
                                 >
-                                  Reset to Default Photo
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Pick from Product's Existing Gallery Photos */}
-                        {Array.isArray(product.images) && product.images.length > 0 && (
-                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                            <span className="form-note" style={{ margin: 0 }}>
-                              Or click any photo from this product to show as main Hero image:
-                            </span>
-                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                              {product.images.map((imgUrl, i) => {
-                                const isPicked = customImage === imgUrl || (!customImage && i === 0);
-                                return (
-                                  <button
-                                    key={i}
-                                    type="button"
-                                    onClick={() =>
-                                      updateSlide(slug, {
-                                        customImage: imgUrl,
-                                        showRightMedia: true,
-                                        videoUrl: "",
-                                      })
-                                    }
-                                    style={{
-                                      width: 56,
-                                      height: 56,
-                                      padding: 2,
-                                      borderRadius: 6,
-                                      border: isPicked ? "2px solid #142D4E" : "1px solid var(--line)",
-                                      background: "#FFFFFF",
-                                      cursor: "pointer",
-                                      overflow: "hidden",
-                                    }}
-                                    title={`Use photo #${i + 1}`}
-                                  >
+                                  {shownPreview ? (
                                     <img
-                                      src={imgUrl}
-                                      alt={`Option ${i + 1}`}
-                                      style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 4 }}
+                                      src={shownPreview}
+                                      alt={product.name}
+                                      style={{ width: "100%", height: "100%", objectFit: "contain" }}
                                     />
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
+                                  ) : (
+                                    "No Img"
+                                  )}
+                                </div>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1 }}>
+                                  <strong style={{ fontSize: 12, color: "#142D4E" }}>
+                                    {isMobMode
+                                      ? activeFieldImg
+                                        ? "📱 Mobile Hero Image: Custom Mobile Photo ✓ (Desktop unchanged)"
+                                        : "📱 Mobile Hero Image: Using Desktop Photo (Upload below to set separate Mobile photo)"
+                                      : activeFieldImg
+                                        ? "🖥️ Desktop Hero Image: Custom Uploaded Photo ✓"
+                                        : "🖥️ Desktop Hero Image: Default Product Photo"}
+                                  </strong>
+                                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                                    <label className="btn btn-primary btn-sm" style={{ cursor: "pointer" }}>
+                                      {uploadingKey === (isMobMode ? `mpng-${slug}` : `png-${slug}`)
+                                        ? "Uploading..."
+                                        : isMobMode
+                                          ? "📱 Upload Mobile Photo (PNG / JPG)"
+                                          : "🖥️ Upload Desktop Photo (PNG / JPG)"}
+                                      <input
+                                        type="file"
+                                        accept="image/png,image/webp,image/jpeg,image/*"
+                                        onChange={(e) =>
+                                          isMobMode
+                                            ? handleUploadMobileImage(slug, e)
+                                            : handleUploadCustomPng(slug, e)
+                                        }
+                                        style={{ display: "none" }}
+                                      />
+                                    </label>
+                                    {activeFieldImg && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-outline btn-sm"
+                                        onClick={() =>
+                                          updateSlide(
+                                            slug,
+                                            isMobMode ? { mobileImage: "" } : { customImage: "" },
+                                          )
+                                        }
+                                      >
+                                        {isMobMode ? "Use Desktop Photo" : "Reset to Default Photo"}
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Pick from Product's Existing Gallery Photos */}
+                              {Array.isArray(product.images) && product.images.length > 0 && (
+                                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                                  <span className="form-note" style={{ margin: 0 }}>
+                                    {isMobMode
+                                      ? "Or click any photo below for MOBILE only (Desktop photo will NOT change):"
+                                      : "Or click any photo from this product to show as DESKTOP Hero image:"}
+                                  </span>
+                                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                                    {product.images.map((imgUrl, i) => {
+                                      const isPicked = isMobMode
+                                        ? slideCfg.mobileImage === imgUrl
+                                        : customImage === imgUrl || (!customImage && i === 0);
+                                      return (
+                                        <button
+                                          key={i}
+                                          type="button"
+                                          onClick={() =>
+                                            updateSlide(
+                                              slug,
+                                              isMobMode
+                                                ? {
+                                                    mobileImage: imgUrl,
+                                                    showRightMedia: true,
+                                                  }
+                                                : {
+                                                    customImage: imgUrl,
+                                                    showRightMedia: true,
+                                                    videoUrl: "",
+                                                  },
+                                            )
+                                          }
+                                          style={{
+                                            width: 56,
+                                            height: 56,
+                                            padding: 2,
+                                            borderRadius: 6,
+                                            border: isPicked ? "2px solid #142D4E" : "1px solid var(--line)",
+                                            background: "#FFFFFF",
+                                            cursor: "pointer",
+                                            overflow: "hidden",
+                                          }}
+                                          title={`Use photo #${i + 1}`}
+                                        >
+                                          <img
+                                            src={imgUrl}
+                                            alt={`Option ${i + 1}`}
+                                            style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 4 }}
+                                          />
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
 
                         {/* Separate Mobile Product Image (Optional) */}
                         <div
