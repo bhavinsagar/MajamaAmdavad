@@ -244,19 +244,24 @@ export async function fetchAdminAnalytics(token) {
   return { events: getLocalVisitorEvents(), source: "local" };
 }
 
-export async function clearAdminAnalytics(token) {
+export async function clearAdminAnalytics(token, password = "") {
   if (!token) throw new Error("Admin authentication required.");
+  const res = await fetch("/api/admin/analytics", {
+    method: "DELETE",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Admin-Token": token,
+    },
+    body: JSON.stringify({ password }),
+  }).catch(() => null);
+  if (res && !res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.detail || "Could not clear analytics.");
+  }
   try {
     window.localStorage.removeItem(LOCAL_EVENTS_KEY);
   } catch {
     // ignore
-  }
-  const res = await fetch("/api/admin/analytics", {
-    method: "DELETE",
-    headers: { "X-Admin-Token": token },
-  }).catch(() => null);
-  if (res && (res.status === 401 || res.status === 403)) {
-    throw new Error("Unauthorized: Admin session expired.");
   }
 }
 

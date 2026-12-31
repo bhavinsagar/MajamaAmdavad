@@ -15,6 +15,7 @@ function createModal({
   message = "",
   mode = "alert", // alert | confirm | prompt
   defaultValue = "",
+  inputType = "text",
   confirmText = "OK",
   cancelText = "Cancel",
   danger = false,
@@ -62,7 +63,7 @@ function createModal({
     let inputEl = null;
     if (mode === "prompt") {
       inputEl = document.createElement("input");
-      inputEl.type = "text";
+      inputEl.type = inputType || "text";
       inputEl.value = defaultValue || "";
       inputEl.style.cssText =
         "width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1.5px solid #142D4E;font-size:13px;color:#142D4E;background:#f8fafc;margin-bottom:14px;";
@@ -154,13 +155,14 @@ export function brandConfirm(
 export function brandPrompt(
   message,
   defaultValue = "",
-  { title = "Copy Details", confirmText = "Done", cancelText = "Close" } = {},
+  { title = "Copy Details", confirmText = "Done", cancelText = "Close", inputType = "text" } = {},
 ) {
   return createModal({
     title,
     message,
     mode: "prompt",
     defaultValue,
+    inputType,
     confirmText,
     cancelText,
     danger: false,

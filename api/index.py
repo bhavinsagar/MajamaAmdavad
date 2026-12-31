@@ -844,9 +844,39 @@ def get_admin_analytics(x_admin_token: str = Header(default="")):
 
 
 @app.delete("/api/admin/analytics")
-def clear_admin_analytics(x_admin_token: str = Header(default="")):
+async def clear_admin_analytics(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+):
     if not x_admin_token:
         raise HTTPException(status_code=401, detail="Admin authentication required.")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    password = str((body or {}).get("password") or "")
+    if not password:
+        raise HTTPException(status_code=403, detail="Admin password is required to clear logs.")
+
+    verified = False
+    if check_connection():
+        auth_doc = get_db()["admin_auth"].find_one({"_id": "primary"}) or {}
+        if auth_doc.get("passwordHash"):
+            verified = _verify_password(password, auth_doc["passwordHash"])
+        else:
+            env_pass = os.getenv("ADMIN_PASSWORD", "")
+            if env_pass:
+                verified = secrets.compare_digest(password, env_pass)
+            else:
+                # Fallback: verify against backend_main login handler via ASGI or configured default
+                for attr_name in ("ADMIN_PASSWORD",):
+                    val = getattr(backend_main, attr_name, None)
+                    if isinstance(val, str) and val:
+                        verified = secrets.compare_digest(password, val)
+                        break
+    if not verified:
+        raise HTTPException(status_code=403, detail="Incorrect Admin password. Logs were NOT cleared.")
+
     if check_connection():
         get_db()["visitor_analytics"].delete_many({})
     return {"ok": True}

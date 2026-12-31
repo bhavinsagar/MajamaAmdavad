@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { brandConfirm } from "../utils/brandDialog.js";
+import { brandPrompt } from "../utils/brandDialog.js";
 import {
   clearAdminAnalytics,
   fetchAdminAnalytics,
@@ -554,16 +554,24 @@ export default function VisitorAnalyticsTab({ token, products = [], orders = [],
   }
 
   async function handleClear() {
-    if (
-      !(await brandConfirm(
-        "Clear all stored visitor analytics logs? This cannot be undone.",
-        { title: "Clear Visitor Logs", confirmText: "Clear Logs" },
-      ))
-    ) {
+    const password = await brandPrompt(
+      "Enter your Admin Password to permanently clear all visitor analytics logs:",
+      "",
+      {
+        title: "Admin Password Required",
+        confirmText: "Clear Logs",
+        cancelText: "Cancel",
+        inputType: "password",
+      },
+    );
+    if (password === null) return;
+    if (!password) {
+      setError("Please enter your Admin Password to clear logs.");
       return;
     }
+    setError("");
     try {
-      await clearAdminAnalytics(token);
+      await clearAdminAnalytics(token, password);
       setEvents([]);
       onNotice?.("Visitor analytics logs cleared.");
     } catch (err) {
