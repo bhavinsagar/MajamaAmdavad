@@ -34,6 +34,18 @@ export default function HeroSlider({ products = [], reviews = [] }) {
   const heroConfig = settings.hero || { enabled: true, slides: {}, selectedSlugs: [] };
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 768px)").matches : false,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(max-width: 768px)");
+    const onChange = (e) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const visibleProducts = useMemo(() => {
     const selected = Array.isArray(heroConfig.selectedSlugs)
@@ -91,7 +103,10 @@ export default function HeroSlider({ products = [], reviews = [] }) {
   const bgType = slideCopy.bgType || "color"; // "color" | "image" | "video"
   const bgColor1 = slideCopy.bgColor1 || "#0e2038";
   const bgColor2 = slideCopy.bgColor2 || "#1d3f6e";
-  const bgImage = (slideCopy.bgImage || "").trim();
+  const bgImage =
+    isMobile && slideCopy.mobileBgImage?.trim()
+      ? slideCopy.mobileBgImage.trim()
+      : (slideCopy.bgImage || "").trim();
   const bgVideoUrl = (slideCopy.bgVideoUrl || "").trim();
   const bgVideoYouTube = getYouTubeEmbedUrl(bgVideoUrl);
   const bgOverlay =
@@ -106,8 +121,13 @@ export default function HeroSlider({ products = [], reviews = [] }) {
 
   const showRightMedia = slideCopy.showRightMedia !== false;
   const customImage = (slideCopy.customImage || "").trim();
+  const mobileImage = (slideCopy.mobileImage || "").trim();
   const rightImageSrc =
-    customImage || slide.heroImage || slide.listingImage || slide.images?.[0];
+    (isMobile && mobileImage) ||
+    customImage ||
+    slide.heroImage ||
+    slide.listingImage ||
+    slide.images?.[0];
 
   const imgScale = Number(slideCopy.imgScale ?? 100) / 100;
   const imgFlipX = slideCopy.imgFlipX ? -1 : 1;

@@ -46,6 +46,7 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
   const [settings, setSettings] = useState(() => readSiteSettings());
   const [uploadingKey, setUploadingKey] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [previewDevice, setPreviewDevice] = useState("desktop");
 
   const hero = settings.hero || { enabled: true, selectedSlugs: [], slides: {} };
   const selectedSlugs = Array.isArray(hero.selectedSlugs)
@@ -148,6 +149,42 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
       updateSlide(slug, { customImage: dataUrl, showRightMedia: true, videoUrl: "" });
     } catch (err) {
       setUploadError(err.message || "Could not upload PNG image.");
+    } finally {
+      setUploadingKey("");
+    }
+  }
+
+  async function handleUploadMobileBgImage(slug, e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadError("");
+    setUploadingKey(`mbg-${slug}`);
+    try {
+      const dataUrl = await compressMediaImage(file, { maxSize: 900, quality: 0.74 });
+      updateSlide(slug, { bgType: "image", mobileBgImage: dataUrl });
+    } catch (err) {
+      setUploadError(err.message || "Could not upload mobile banner image.");
+    } finally {
+      setUploadingKey("");
+    }
+  }
+
+  async function handleUploadMobileImage(slug, e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadError("");
+    setUploadingKey(`mpng-${slug}`);
+    try {
+      const dataUrl = await compressMediaImage(file, {
+        preservePng: true,
+        maxSize: 750,
+        quality: 0.82,
+      });
+      updateSlide(slug, { mobileImage: dataUrl, showRightMedia: true });
+    } catch (err) {
+      setUploadError(err.message || "Could not upload mobile product image.");
     } finally {
       setUploadingKey("");
     }
@@ -482,61 +519,127 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
                     </div>
                   </div>
 
-                  {/* Full Live Hero Preview */}
+                  {/* Full Live Hero Preview (Desktop / Mobile Toggle) */}
                   <div
                     style={{
                       position: "relative",
-                      borderRadius: 10,
+                      borderRadius: previewDevice === "mobile" ? 22 : 10,
                       overflow: "hidden",
-                      minHeight: 300,
-                      padding: "32px 36px",
+                      minHeight: previewDevice === "mobile" ? 420 : 300,
+                      maxWidth: previewDevice === "mobile" ? 375 : "100%",
+                      width: "100%",
+                      margin: previewDevice === "mobile" ? "0 auto" : undefined,
+                      padding: previewDevice === "mobile" ? "44px 20px 24px" : "32px 36px",
                       display: "grid",
-                      gridTemplateColumns: showRightMedia
-                        ? "minmax(0, 1.1fr) minmax(0, 0.9fr)"
-                        : "1fr",
+                      gridTemplateColumns:
+                        previewDevice === "mobile" || !showRightMedia
+                          ? "1fr"
+                          : "minmax(0, 1.1fr) minmax(0, 0.9fr)",
                       alignItems: "center",
-                      gap: 24,
+                      gap: previewDevice === "mobile" ? 16 : 24,
                       background:
                         bgType === "color"
                           ? `linear-gradient(112deg, ${bgColor1} 0%, ${bgColor2} 100%)`
                           : bgColor1,
                       color: textColor,
-                      border: "1px solid rgba(20, 45, 78, 0.14)",
+                      border:
+                        previewDevice === "mobile"
+                          ? "4px solid #142D4E"
+                          : "1px solid rgba(20, 45, 78, 0.14)",
                       boxShadow: "0 8px 24px rgba(20, 45, 78, 0.08)",
                     }}
                   >
-                    <span
+                    <div
                       style={{
                         position: "absolute",
                         top: 10,
                         left: 12,
+                        right: 12,
                         zIndex: 3,
-                        background: "rgba(0, 0, 0, 0.55)",
-                        color: "#FFFFFF",
-                        fontSize: 10,
-                        fontWeight: 700,
-                        letterSpacing: "0.08em",
-                        padding: "3px 9px",
-                        borderRadius: 999,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 8,
                       }}
                     >
-                      ● LIVE PREVIEW
-                    </span>
-
-                    {bgType === "image" && slideCfg.bgImage && (
-                      <img
-                        src={slideCfg.bgImage}
-                        alt=""
+                      <span
                         style={{
-                          position: "absolute",
-                          inset: 0,
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                          zIndex: 0,
+                          background: "rgba(0, 0, 0, 0.55)",
+                          color: "#FFFFFF",
+                          fontSize: 10,
+                          fontWeight: 700,
+                          letterSpacing: "0.08em",
+                          padding: "3px 9px",
+                          borderRadius: 999,
                         }}
-                      />
-                    )}
+                      >
+                        ● LIVE PREVIEW ({previewDevice === "mobile" ? "MOBILE" : "DESKTOP"})
+                      </span>
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          background: "rgba(255,255,255,0.92)",
+                          borderRadius: 999,
+                          padding: 2,
+                          gap: 2,
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setPreviewDevice("desktop")}
+                          style={{
+                            border: "none",
+                            borderRadius: 999,
+                            padding: "3px 10px",
+                            fontSize: 11,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            background: previewDevice === "desktop" ? "#142D4E" : "transparent",
+                            color: previewDevice === "desktop" ? "#FFFFFF" : "#142D4E",
+                          }}
+                        >
+                          Desktop
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewDevice("mobile")}
+                          style={{
+                            border: "none",
+                            borderRadius: 999,
+                            padding: "3px 10px",
+                            fontSize: 11,
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            background: previewDevice === "mobile" ? "#142D4E" : "transparent",
+                            color: previewDevice === "mobile" ? "#FFFFFF" : "#142D4E",
+                          }}
+                        >
+                          Mobile
+                        </button>
+                      </div>
+                    </div>
+
+                    {bgType === "image" &&
+                      (previewDevice === "mobile"
+                        ? slideCfg.mobileBgImage || slideCfg.bgImage
+                        : slideCfg.bgImage) && (
+                        <img
+                          src={
+                            previewDevice === "mobile"
+                              ? slideCfg.mobileBgImage || slideCfg.bgImage
+                              : slideCfg.bgImage
+                          }
+                          alt=""
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                            zIndex: 0,
+                          }}
+                        />
+                      )}
                     {bgType === "video" &&
                       slideCfg.bgVideoUrl &&
                       !/youtu\.?be/.test(slideCfg.bgVideoUrl) && (
@@ -678,12 +781,18 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
                             ▶ Video Slide Set
                           </div>
                         ) : (
-                          previewBgImg && (
+                          (previewDevice === "mobile"
+                            ? slideCfg.mobileImage || previewBgImg
+                            : previewBgImg) && (
                             <img
-                              src={previewBgImg}
+                              src={
+                                previewDevice === "mobile"
+                                  ? slideCfg.mobileImage || previewBgImg
+                                  : previewBgImg
+                              }
                               alt=""
                               style={{
-                                maxHeight: 220,
+                                maxHeight: previewDevice === "mobile" ? 200 : 220,
                                 maxWidth: "100%",
                                 width: "auto",
                                 objectFit: "contain",
@@ -825,6 +934,51 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
                           readOnly={(slideCfg.bgImage || "").startsWith("data:image/")}
                           onChange={(e) => updateSlide(slug, { bgImage: e.target.value })}
                         />
+
+                        {/* Separate Mobile Banner Background Image */}
+                        <div
+                          style={{
+                            borderTop: "1px dashed var(--line)",
+                            paddingTop: 8,
+                            marginTop: 4,
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 6,
+                          }}
+                        >
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                            <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
+                              {uploadingKey === `mbg-${slug}` ? "Uploading..." : "📱 Upload Mobile Banner (Optional)"}
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/*"
+                                onChange={(e) => handleUploadMobileBgImage(slug, e)}
+                                style={{ display: "none" }}
+                              />
+                            </label>
+                            {slideCfg.mobileBgImage && (
+                              <button
+                                type="button"
+                                className="btn btn-outline btn-sm"
+                                onClick={() => updateSlide(slug, { mobileBgImage: "" })}
+                              >
+                                Clear Mobile Banner
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            className="input"
+                            style={{ fontSize: 12 }}
+                            placeholder="Optional Mobile Banner URL (uses Desktop banner if empty)"
+                            value={
+                              (slideCfg.mobileBgImage || "").startsWith("data:image/")
+                                ? "Uploaded Mobile Banner (Ready ✓)"
+                                : slideCfg.mobileBgImage || ""
+                            }
+                            readOnly={(slideCfg.mobileBgImage || "").startsWith("data:image/")}
+                            onChange={(e) => updateSlide(slug, { mobileBgImage: e.target.value })}
+                          />
+                        </div>
                         <div className="form-grid-2">
                           <div className="field">
                             <label style={{ fontSize: 12 }}>Dark Overlay ({bgOverlay}%)</label>
@@ -1028,6 +1182,74 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
                             </div>
                           </div>
                         )}
+
+                        {/* Separate Mobile Product Image (Optional) */}
+                        <div
+                          style={{
+                            border: "1px dashed var(--line)",
+                            borderRadius: 8,
+                            padding: 10,
+                            background: "var(--surface)",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 8,
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                            <strong style={{ fontSize: 12, color: "#142D4E" }}>
+                              📱 Mobile Product Image (Optional — uses Desktop image if empty)
+                            </strong>
+                            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                              <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
+                                {uploadingKey === `mpng-${slug}` ? "Uploading..." : "Upload Mobile Image"}
+                                <input
+                                  type="file"
+                                  accept="image/png,image/webp,image/jpeg,image/*"
+                                  onChange={(e) => handleUploadMobileImage(slug, e)}
+                                  style={{ display: "none" }}
+                                />
+                              </label>
+                              {slideCfg.mobileImage && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => updateSlide(slug, { mobileImage: "" })}
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                            {slideCfg.mobileImage && (
+                              <img
+                                src={slideCfg.mobileImage}
+                                alt="Mobile Preview"
+                                style={{
+                                  width: 48,
+                                  height: 48,
+                                  borderRadius: 6,
+                                  objectFit: "contain",
+                                  background: "#FFFFFF",
+                                  border: "1px solid var(--line)",
+                                  flexShrink: 0,
+                                }}
+                              />
+                            )}
+                            <input
+                              className="input"
+                              style={{ fontSize: 12 }}
+                              placeholder="Or paste mobile image URL (https://...)"
+                              value={
+                                (slideCfg.mobileImage || "").startsWith("data:image/")
+                                  ? "Uploaded Mobile Image (Ready ✓)"
+                                  : slideCfg.mobileImage || ""
+                              }
+                              readOnly={(slideCfg.mobileImage || "").startsWith("data:image/")}
+                              onChange={(e) => updateSlide(slug, { mobileImage: e.target.value })}
+                            />
+                          </div>
+                        </div>
 
                         {/* Photo Resize, Flip, Rotate & Move Controls */}
                         <div
