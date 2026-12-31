@@ -26,7 +26,25 @@ export default function Header() {
   const [catalog, setCatalog] = useState([]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [compactHeader, setCompactHeader] = useState(false);
   const inputRef = useRef(null);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    function onScroll() {
+      const y = window.scrollY || 0;
+      if (y <= 24) {
+        setCompactHeader(false);
+      } else if (y > lastScrollY.current + 6 && y > 48) {
+        setCompactHeader(true);
+      } else if (y < lastScrollY.current - 6) {
+        setCompactHeader(false);
+      }
+      lastScrollY.current = y;
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -85,7 +103,7 @@ export default function Header() {
   }
 
   return (
-    <div className="site-chrome">
+    <div className={`site-chrome${compactHeader ? " compact-scroll" : ""}`}>
       <TopStrip />
       <AnnouncementBanner />
 

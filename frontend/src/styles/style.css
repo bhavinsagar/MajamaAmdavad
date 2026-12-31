@@ -362,6 +362,21 @@ ol {
   z-index: 50;
 }
 
+.site-chrome .announcement-bar,
+.site-chrome .ticker-bar {
+  transition: height 0.22s ease, opacity 0.18s ease, border-width 0.22s ease;
+}
+
+.site-chrome.compact-scroll .announcement-bar,
+.site-chrome.compact-scroll .ticker-bar {
+  height: 0 !important;
+  min-height: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+  border-bottom-width: 0;
+  pointer-events: none;
+}
+
 .top-strip {
   height: var(--top-strip-height);
   background: #800020;
