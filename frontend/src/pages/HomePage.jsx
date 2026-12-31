@@ -9,33 +9,31 @@ import ReviewsCarousel from "../components/ReviewsCarousel.jsx";
 import { ProductGridSkeleton, SpotlightSkeleton } from "../components/Skeletons.jsx";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
-function pickSpotlightProducts(products, cfg, fallbackIndex) {
+function pickSpotlightProducts(products, cfg) {
   if (!products.length) return [];
   const slugs = Array.isArray(cfg?.productSlugs)
     ? cfg.productSlugs.filter(Boolean)
     : [];
   if (slugs.length > 0) {
-    const mapped = slugs
+    return slugs
       .map((slug) => products.find((p) => p.slug === slug))
       .filter(Boolean)
       .slice(0, 3);
-    if (mapped.length > 0) return mapped;
   }
   if (cfg?.productSlug) {
     const single = products.find((p) => p.slug === cfg.productSlug);
     if (single) return [single];
   }
-  return [products[fallbackIndex % products.length] || products[0]];
+  return [];
 }
 
-function pickProductList(products, slugs, fallbackList) {
+function pickProductList(products, slugs) {
   if (Array.isArray(slugs) && slugs.length > 0) {
-    const mapped = slugs
+    return slugs
       .map((slug) => products.find((p) => p.slug === slug))
       .filter(Boolean);
-    if (mapped.length > 0) return mapped;
   }
-  return fallbackList;
+  return [];
 }
 
 export default function HomePage() {
@@ -157,7 +155,7 @@ export default function HomePage() {
         />
       )}
 
-      {settings.bestsellers?.enabled && (
+      {settings.bestsellers?.enabled && (loading || bestsellerProducts.length > 0) && (
         <section className="section section-surface border-top border-bottom">
           <div className="container">
             <div className="section-head">
