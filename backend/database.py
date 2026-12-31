@@ -52,12 +52,12 @@ def init_db() -> None:
     db.reviews.create_index("product")
 
     # Seed products when empty
-    if db.products.count_documents({}) == 0:
+    if PRODUCTS and db.products.count_documents({}) == 0:
         db.products.insert_many([dict(product) for product in PRODUCTS])
         print(f"Seeded {len(PRODUCTS)} products into MongoDB '{DB_NAME}'.")
 
     # Seed reviews when empty
-    if db.reviews.count_documents({}) == 0:
+    if REVIEWS and db.reviews.count_documents({}) == 0:
         db.reviews.insert_many([dict(review) for review in REVIEWS])
         print(f"Seeded {len(REVIEWS)} reviews into MongoDB '{DB_NAME}'.")
 
