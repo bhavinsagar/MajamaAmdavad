@@ -1,6 +1,48 @@
 import { useEffect, useState } from "react";
+import { saveSiteSettings, useSiteSettings } from "../hooks/useSiteSettings.js";
+
+function compressLogoFile(file, maxWidth = 420) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read logo."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image file."));
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxWidth) {
+          h = Math.round((h * maxWidth) / w);
+          w = maxWidth;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/png"));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function AdminProfileTab({ token, onNotice }) {
+  const siteSettings = useSiteSettings();
+  const [brandNameDraft, setBrandNameDraft] = useState(() => siteSettings.brandName || "Majama Ahmedabad");
+  const [logoUrlDraft, setLogoUrlDraft] = useState(() => siteSettings.logoUrl || "");
+  const [brandOtpChannel, setBrandOtpChannel] = useState("email");
+  const [brandOtpSent, setBrandOtpSent] = useState(false);
+  const [brandOtpInput, setBrandOtpInput] = useState("");
+  const [brandOtpToken, setBrandOtpToken] = useState("");
+  const [brandOtpBusy, setBrandOtpBusy] = useState(false);
+  const [brandOtpMsg, setBrandOtpMsg] = useState("");
+  const [brandOtpError, setBrandOtpError] = useState("");
+
+  const brandOrLogoChanged =
+    (brandNameDraft || "Majama Ahmedabad") !== (siteSettings.brandName || "Majama Ahmedabad") ||
+    (logoUrlDraft || "") !== (siteSettings.logoUrl || "");
   const [username, setUsername] = useState("admin");
   const [newUsername, setNewUsername] = useState("admin");
   const [userBusy, setUserBusy] = useState(false);
@@ -43,7 +85,12 @@ export default function AdminProfileTab({ token, onNotice }) {
       .finally(() => {
         if (mounted) setLoading(false);
       });
-    async function handleSaveUsername(e) {
+    return () => {
+      mounted = false;
+    };
+  }, [token]);
+
+  async function handleSaveUsername(e) {
     e.preventDefault();
     setError("");
     const cleaned = newUsername.trim();
@@ -72,11 +119,6 @@ export default function AdminProfileTab({ token, onNotice }) {
       setUserBusy(false);
     }
   }
-
-  return () => {
-      mounted = false;
-    };
-  }, [token]);
 
   async function handleRequestOtp(channel) {
     setError("");
@@ -176,6 +218,74 @@ export default function AdminProfileTab({ token, onNotice }) {
     } finally {
       setUserBusy(false);
     }
+  }
+
+  async function handleRequestBrandOtp() {
+    setBrandOtpError("");
+    setBrandOtpMsg("");
+    setBrandOtpBusy(true);
+    try {
+      const res = await fetch("/api/admin/brand-otp/request", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Token": token,
+        },
+        body: JSON.stringify({ channel: brandOtpChannel }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not send OTP.");
+      setBrandOtpSent(true);
+      setBrandOtpMsg(data.message || "6-digit OTP sent!");
+    } catch (err) {
+      setBrandOtpError(err.message);
+    } finally {
+      setBrandOtpBusy(false);
+    }
+  }
+
+  async function handleVerifyBrandOtp() {
+    setBrandOtpError("");
+    if (brandOtpInput.trim().length !== 6) {
+      setBrandOtpError("Enter 6-digit OTP.");
+      return;
+    }
+    setBrandOtpBusy(true);
+    try {
+      const res = await fetch("/api/admin/brand-otp/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Token": token,
+        },
+        body: JSON.stringify({ otp: brandOtpInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Invalid OTP.");
+      setBrandOtpToken(data.brandToken || "");
+      setBrandOtpMsg(data.message || "OTP verified! Now click Save Brand & Logo.");
+    } catch (err) {
+      setBrandOtpError(err.message);
+    } finally {
+      setBrandOtpBusy(false);
+    }
+  }
+
+  function handleSaveBrandLogo() {
+    if (brandOrLogoChanged && !brandOtpToken) {
+      setBrandOtpError("OTP verification is required before saving Brand Name or Logo.");
+      return;
+    }
+    saveSiteSettings(
+      { ...siteSettings, brandName: brandNameDraft.trim() || "Majama Ahmedabad", logoUrl: logoUrlDraft.trim() },
+      { brandOtpToken },
+    );
+    setBrandOtpToken("");
+    setBrandOtpSent(false);
+    setBrandOtpInput("");
+    setBrandOtpMsg("");
+    setBrandOtpError("");
+    onNotice?.("Brand Name & Store Logo updated live!");
   }
 
   return (
@@ -336,6 +446,186 @@ export default function AdminProfileTab({ token, onNotice }) {
             </div>
           </div>
         )}
+      </div>
+
+      {/* Store Brand Name & Logo (OTP Protected) */}
+      <div className="admin-panel-card" style={{ borderLeft: "5px solid #142D4E" }}>
+        <h2 style={{ margin: "0 0 6px", fontSize: 18, color: "#142D4E" }}>
+          Store Brand Name &amp; Logo
+        </h2>
+        <p className="muted" style={{ margin: "0 0 16px", fontSize: 13 }}>
+          Customize your store name and logo across the website. Changing either requires 6-digit OTP verification.
+        </p>
+
+        <div style={{ display: "grid", gap: 14 }}>
+          <div className="field">
+            <label htmlFor="prof-brand">Brand Name</label>
+            <input
+              id="prof-brand"
+              className="input"
+              value={brandNameDraft}
+              onChange={(e) => setBrandNameDraft(e.target.value)}
+            />
+          </div>
+
+          <div className="field">
+            <label>Store Logo</label>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, marginBottom: 10 }}>
+              <div
+                style={{
+                  padding: "8px 14px",
+                  borderRadius: 10,
+                  border: "1.5px solid #cbd5e1",
+                  background: "#FFFFFF",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minWidth: 110,
+                  height: 68,
+                }}
+              >
+                <img
+                  src={logoUrlDraft || "/logo.png"}
+                  alt={brandNameDraft || "Logo Preview"}
+                  style={{ maxHeight: 54, maxWidth: 160, objectFit: "contain" }}
+                />
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <label className="btn btn-outline btn-sm" style={{ cursor: "pointer", margin: 0 }}>
+                  Upload Logo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      try {
+                        const dataUrl = await compressLogoFile(file);
+                        setLogoUrlDraft(dataUrl);
+                      } catch {
+                        // ignore invalid file
+                      }
+                    }}
+                  />
+                </label>
+                {logoUrlDraft && (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setLogoUrlDraft("")}
+                  >
+                    Reset Default
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              className="input"
+              placeholder="/logo.png or https://..."
+              value={logoUrlDraft}
+              onChange={(e) => setLogoUrlDraft(e.target.value)}
+            />
+          </div>
+
+          {brandOrLogoChanged && (
+            <div
+              style={{
+                padding: 14,
+                borderRadius: 12,
+                border: "1.5px solid #800020",
+                background: "#fdf2f4",
+                display: "grid",
+                gap: 10,
+              }}
+            >
+              <strong style={{ fontSize: 13.5, color: "#800020" }}>
+                🔒 OTP Verification Required to Save Brand Name / Logo
+              </strong>
+              {brandOtpToken ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                  <span style={{ color: "#142D4E", fontSize: 13, fontWeight: 700 }}>
+                    ✓ {brandOtpMsg || "OTP Verified!"}
+                  </span>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveBrandLogo}>
+                    Save Brand &amp; Logo ✓
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      onClick={() => { setBrandOtpChannel("email"); setBrandOtpError(""); }}
+                      style={{
+                        padding: "7px 12px",
+                        borderRadius: 999,
+                        border: brandOtpChannel === "email" ? "2px solid #800020" : "1px solid #cbd5e1",
+                        background: brandOtpChannel === "email" ? "#800020" : "#FFFFFF",
+                        color: brandOtpChannel === "email" ? "#FFFFFF" : "#142D4E",
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📧 Email OTP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setBrandOtpChannel("phone"); setBrandOtpError(""); }}
+                      style={{
+                        padding: "7px 12px",
+                        borderRadius: 999,
+                        border: brandOtpChannel === "phone" ? "2px solid #800020" : "1px solid #cbd5e1",
+                        background: brandOtpChannel === "phone" ? "#800020" : "#FFFFFF",
+                        color: brandOtpChannel === "phone" ? "#FFFFFF" : "#142D4E",
+                        fontSize: 12.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      📱 Mobile OTP
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={brandOtpBusy}
+                      onClick={handleRequestBrandOtp}
+                    >
+                      {brandOtpBusy ? "Sending..." : "Send OTP →"}
+                    </button>
+                  </div>
+                  {brandOtpMsg && (
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: "#142D4E" }}>{brandOtpMsg}</div>
+                  )}
+                  {brandOtpSent && (
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <input
+                        className="input"
+                        style={{ flex: "1 1 160px" }}
+                        maxLength={6}
+                        inputMode="numeric"
+                        value={brandOtpInput}
+                        onChange={(e) => setBrandOtpInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="Enter 6-digit OTP"
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={brandOtpBusy}
+                        onClick={handleVerifyBrandOtp}
+                      >
+                        {brandOtpBusy ? "Verifying..." : "Verify OTP ✓"}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+              {brandOtpError && <div className="form-error">{brandOtpError}</div>}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
