@@ -1679,6 +1679,35 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         title="Product Detail Page Headings (All Products Default)"
         subtitle="Default section names and Hide/Show toggles for ALL products. Empty sections also auto-hide automatically!"
       >
+        <div
+          className="field"
+          style={{
+            marginBottom: 16,
+            padding: 12,
+            borderRadius: 10,
+            border: "1px solid #cbd5e1",
+            background: "#f8fafc",
+          }}
+        >
+          <label htmlFor="se-highlight-style" style={{ fontWeight: 700, color: "#142D4E" }}>
+            Product Highlights Marker Style (✓ / • / 1, 2, 3)
+          </label>
+          <select
+            id="se-highlight-style"
+            className="select"
+            value={draft.productPageLabels?.highlightStyle || "check"}
+            onChange={(e) =>
+              updateSection("productPageLabels", { highlightStyle: e.target.value })
+            }
+          >
+            <option value="check">✓ Checkmark (✓ Point 1, ✓ Point 2)</option>
+            <option value="bullet">• Bullet Point (• Point 1, • Point 2)</option>
+            <option value="number">1. 2. 3. Numbered List (1. Point 1, 2. Point 2)</option>
+            <option value="star">★ Star (★ Point 1, ★ Point 2)</option>
+            <option value="arrow">→ Arrow (→ Point 1, → Point 2)</option>
+            <option value="none">None (Plain Text Without Symbol)</option>
+          </select>
+        </div>
         {[
           {
             label: "Why You'll Love It / Key Benefits",

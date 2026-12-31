@@ -253,6 +253,7 @@ export const DEFAULT_SITE_SETTINGS = {
   orderDeleteCodeCustomized: false,
 
   productPageLabels: {
+    highlightStyle: "check",
     benefitsEyebrow: "Why You'll Love It",
     benefitsTitle: "Key Benefits",
     ingredientsEyebrow: "What's Inside",

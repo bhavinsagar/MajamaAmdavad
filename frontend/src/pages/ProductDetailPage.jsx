@@ -394,16 +394,37 @@ export default function ProductDetailPage() {
                 {product.shortDescription || product.description}
               </p>
 
-              {product.highlights?.length > 0 && (
-                <ul className="pdp-highlights">
-                  {product.highlights.map((item) => (
-                    <li key={item}>
-                      <span>✓</span>
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {product.highlights?.length > 0 && (() => {
+                const markerStyle = globalLabels.highlightStyle || "check";
+                return (
+                  <ul className="pdp-highlights">
+                    {product.highlights.map((item, idx) => {
+                      const marker =
+                        markerStyle === "none"
+                          ? null
+                          : markerStyle === "number"
+                            ? `${idx + 1}.`
+                            : markerStyle === "bullet"
+                              ? "•"
+                              : markerStyle === "star"
+                                ? "★"
+                                : markerStyle === "arrow"
+                                  ? "→"
+                                  : "✓";
+                      return (
+                        <li key={`${idx}_${item}`}>
+                          {marker && (
+                            <span style={{ fontWeight: 700, minWidth: markerStyle === "number" ? 18 : undefined }}>
+                              {marker}
+                            </span>
+                          )}
+                          <span>{item}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                );
+              })()}
 
               {(() => {
                 const visibleBadges = (product.badges || []).filter(
