@@ -4434,21 +4434,22 @@ iframe {
 }
 
 .reel-card {
-  background: #FFFFFF;
-  border: 1px solid #d5dce6;
-  border-radius: 14px;
-  overflow: hidden;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  overflow: visible;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 16px rgba(20, 45, 78, 0.06);
 }
 
 .reel-media-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 9 / 14;
+  aspect-ratio: 9 / 16;
   background: #142D4E;
+  border-radius: 12px;
   overflow: hidden;
+  box-shadow: 0 6px 18px rgba(20, 45, 78, 0.12);
 }
 
 .reel-video {
@@ -4461,23 +4462,24 @@ iframe {
 
 .reel-badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(20, 45, 78, 0.85);
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.35);
   color: #FFFFFF;
   font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
   pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 .reel-product-bar {
-  padding: 10px;
+  padding: 10px 2px 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  background: #FFFFFF;
+  gap: 9px;
+  background: transparent;
   flex: 1;
   justify-content: space-between;
 }
@@ -4485,17 +4487,18 @@ iframe {
 .reel-product-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   text-decoration: none;
   min-width: 0;
 }
 
 .reel-product-thumb {
-  width: 38px;
-  height: 38px;
-  border-radius: 6px;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
   object-fit: cover;
   border: 1px solid #d5dce6;
+  background: #FFFFFF;
   flex-shrink: 0;
 }
 
@@ -4506,8 +4509,8 @@ iframe {
 
 .reel-product-name {
   margin: 0;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   color: #142D4E;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4516,7 +4519,7 @@ iframe {
 
 .reel-product-price {
   margin: 2px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: #142D4E;
   display: flex;
   align-items: center;
@@ -4527,24 +4530,24 @@ iframe {
 .reel-product-mrp {
   text-decoration: line-through;
   color: #6b7b90;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .reel-product-off {
   color: #800020;
   font-weight: 800;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .reel-add-btn {
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border: none;
   border-radius: 8px;
   background: #142D4E;
   color: #FFFFFF;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   text-align: center;
