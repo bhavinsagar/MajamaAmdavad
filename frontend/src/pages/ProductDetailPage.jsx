@@ -395,7 +395,7 @@ export default function ProductDetailPage() {
               </p>
 
               {product.highlights?.length > 0 && (() => {
-                const markerStyle = globalLabels.highlightStyle || "check";
+                const markerStyle = prodOverride.highlightStyle || globalLabels.highlightStyle || "check";
                 return (
                   <ul className="pdp-highlights">
                     {product.highlights.map((item, idx) => {

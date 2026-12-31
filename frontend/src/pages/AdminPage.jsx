@@ -679,6 +679,7 @@ export default function AdminPage() {
     setProductVideoUrl(getProductVideoUrl(product, siteSettings));
     const existingOv = siteSettings.productPageOverrides?.[product.slug] || {};
     setSectionOverride({
+      highlightStyle: existingOv.highlightStyle || "",
       hideBenefits: Boolean(existingOv.hideBenefits),
       hideBenefitsEyebrow: Boolean(existingOv.hideBenefitsEyebrow),
       hideBenefitsTitle: Boolean(existingOv.hideBenefitsTitle),
@@ -3455,6 +3456,28 @@ export default function AdminPage() {
                       value={newProduct.aboutItems}
                       onChange={(e) => setNewProduct((p) => ({ ...p, aboutItems: e.target.value }))}
                     />
+                    <div style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                      <label htmlFor="p-highlight-style" style={{ fontSize: 12.5, fontWeight: 700, color: "#142D4E", margin: 0 }}>
+                        List Style:
+                      </label>
+                      <select
+                        id="p-highlight-style"
+                        className="select"
+                        style={{ width: "auto", minWidth: 210, padding: "6px 10px", fontSize: 13 }}
+                        value={sectionOverride.highlightStyle || ""}
+                        onChange={(e) =>
+                          setSectionOverride((prev) => ({ ...prev, highlightStyle: e.target.value }))
+                        }
+                      >
+                        <option value="">Default (Website Editor Setting)</option>
+                        <option value="check">✓ Checkmark (✓ Point 1, ✓ Point 2)</option>
+                        <option value="bullet">• Bullet Point (• Point 1, • Point 2)</option>
+                        <option value="number">1. 2. 3. Numbered (1. Point 1, 2. Point 2)</option>
+                        <option value="star">★ Star (★ Point 1, ★ Point 2)</option>
+                        <option value="arrow">→ Arrow (→ Point 1, → Point 2)</option>
+                        <option value="none">None (Plain Text)</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="field">
