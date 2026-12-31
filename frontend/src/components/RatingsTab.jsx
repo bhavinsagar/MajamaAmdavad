@@ -40,6 +40,7 @@ function compressReviewPhoto(file, maxSize = 480, quality = 0.72) {
 export default function RatingsTab({ products = [], onNotice, onError }) {
   const settings = useSiteSettings();
   const [baseReviews, setBaseReviews] = useState([]);
+  const [selectedReviewIdxs, setSelectedReviewIdxs] = useState([]);
 
   useEffect(() => {
     api
@@ -136,7 +137,47 @@ export default function RatingsTab({ products = [], onNotice, onError }) {
   async function removeReview(idx) {
     if (!(await brandConfirm("Delete this review card?", { title: "Delete Review Card", confirmText: "Delete" }))) return;
     const list = ensureReviewsEditable().filter((_, i) => i !== idx);
+    setSelectedReviewIdxs([]);
     persist({ customReviews: list }, "Deleted review card.");
+  }
+
+  function toggleReviewSelect(idx) {
+    setSelectedReviewIdxs((prev) =>
+      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx],
+    );
+  }
+
+  function toggleSelectAllReviews() {
+    if (selectedReviewIdxs.length === activeReviews.length && activeReviews.length > 0) {
+      setSelectedReviewIdxs([]);
+    } else {
+      setSelectedReviewIdxs(activeReviews.map((_, i) => i));
+    }
+  }
+
+  function bulkSetReviewVisibility(visible) {
+    if (selectedReviewIdxs.length === 0) return;
+    const sel = new Set(selectedReviewIdxs);
+    const list = ensureReviewsEditable().map((r, i) =>
+      sel.has(i) ? { ...r, visible } : r,
+    );
+    persist(
+      { customReviews: list },
+      `${visible ? "Turned ON" : "Turned OFF"} ${sel.size} selected review(s).`,
+    );
+  }
+
+  async function bulkDeleteReviews() {
+    if (selectedReviewIdxs.length === 0) return;
+    const ok = await brandConfirm(
+      `Delete ${selectedReviewIdxs.length} selected review card(s)?`,
+      { title: "Bulk Delete Reviews", confirmText: `Delete (${selectedReviewIdxs.length})` },
+    );
+    if (!ok) return;
+    const sel = new Set(selectedReviewIdxs);
+    const list = ensureReviewsEditable().filter((_, i) => !sel.has(i));
+    setSelectedReviewIdxs([]);
+    persist({ customReviews: list }, `Deleted ${sel.size} selected review(s).`);
   }
 
   return (
@@ -572,29 +613,76 @@ export default function RatingsTab({ products = [], onNotice, onError }) {
           </div>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <strong style={{ fontSize: 14, color: "#142D4E" }}>
-            Review Cards ({activeReviews.length})
-          </strong>
-          <button type="button" className="btn btn-outline btn-sm" onClick={addReview}>
-            + Add Review
-          </button>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <strong style={{ fontSize: 14, color: "#142D4E" }}>
+              Review Cards ({activeReviews.length})
+            </strong>
+            {activeReviews.length > 0 && (
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 700, color: "#142D4E", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={selectedReviewIdxs.length === activeReviews.length && activeReviews.length > 0}
+                  onChange={toggleSelectAllReviews}
+                />
+                Select All ({selectedReviewIdxs.length})
+              </label>
+            )}
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {selectedReviewIdxs.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => bulkSetReviewVisibility(true)}
+                >
+                  Turn ON ({selectedReviewIdxs.length})
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => bulkSetReviewVisibility(false)}
+                >
+                  Turn OFF ({selectedReviewIdxs.length})
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ background: "#800020", color: "#FFFFFF", borderColor: "#800020" }}
+                  onClick={bulkDeleteReviews}
+                >
+                  Delete Selected ({selectedReviewIdxs.length})
+                </button>
+              </>
+            )}
+            <button type="button" className="btn btn-outline btn-sm" onClick={addReview}>
+              + Add Review
+            </button>
+          </div>
         </div>
 
         {activeReviews.map((review, idx) => (
           <div
             key={idx}
             style={{
-              border: "1px solid var(--line)",
+              border: selectedReviewIdxs.includes(idx) ? "2px solid #800020" : "1px solid var(--line)",
               padding: 12,
               borderRadius: 10,
-              background: "#f8fafc",
+              background: selectedReviewIdxs.includes(idx) ? "#fdf2f4" : "#f8fafc",
               display: "flex",
               flexDirection: "column",
               gap: 8,
             }}
           >
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 90px auto", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "auto 1fr 1fr 90px auto", gap: 8, alignItems: "center" }}>
+              <input
+                type="checkbox"
+                checked={selectedReviewIdxs.includes(idx)}
+                onChange={() => toggleReviewSelect(idx)}
+                aria-label={`Select review ${idx + 1}`}
+                style={{ width: 17, height: 17, cursor: "pointer" }}
+              />
               <input
                 className="input"
                 placeholder="Customer Name"
