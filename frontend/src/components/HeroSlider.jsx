@@ -138,10 +138,14 @@ export default function HeroSlider({ products = [], reviews = [] }) {
     sub: slideCopy.sub || slide.shortDescription || slide.benefit,
     primaryLabel: slideCopy.primaryLabel || "Shop now",
   };
-  const shortName = slide.name
+  const rawShortName = slide.name
     .replace(/^Rebikon\s+/i, "")
     .replace(/^Hyaluronic Acid\s+/i, "")
-    .replace(/^Ultra Soft\s+/i, "");
+    .replace(/^Ultra Soft\s+/i, "")
+    .split(/\s*[|\-–]\s*/)[0]
+    .trim();
+  const shortName =
+    rawShortName.length > 22 ? `${rawShortName.slice(0, 20).trim()}…` : rawShortName;
 
   const slideReviews = reviews.filter((r) => r.product === slide.slug);
   const displayReviewCount = slideReviews.length || ratingStats.count;

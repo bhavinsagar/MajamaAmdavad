@@ -219,6 +219,60 @@ export default function HeaderProductsTab({ products = [], onNotice }) {
 
       {uploadError && <div className="form-error">{uploadError}</div>}
 
+      {/* Hero Rating & Happy Customers Bar (Quick Edit inside Header Tab) */}
+      <div className="panel" style={{ padding: 18 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 10,
+            flexWrap: "wrap",
+            marginBottom: 12,
+          }}
+        >
+          <div>
+            <h2 className="panel-title" style={{ margin: 0 }}>
+              Hero Rating &amp; Happy Customers Line
+            </h2>
+            <p className="form-note" style={{ margin: "2px 0 0" }}>
+              Show, hide, or customize the star rating &amp; customer count shown below the Hero buttons.
+            </p>
+          </div>
+          <button
+            type="button"
+            className={`btn btn-sm ${hero.showRating !== false ? "btn-primary" : "btn-outline"}`}
+            onClick={() => updateHero({ showRating: hero.showRating === false })}
+          >
+            {hero.showRating !== false ? "Rating Line: Visible ✓" : "Rating Line: Hidden"}
+          </button>
+        </div>
+
+        <div className="form-grid-2">
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="hp-rating-text">Custom Rating Text (Optional)</label>
+            <input
+              id="hp-rating-text"
+              className="input"
+              placeholder="Leave empty for auto (4.8 Product, 75 reviews)"
+              value={hero.ratingText || ""}
+              disabled={hero.showRating === false}
+              onChange={(e) => updateHero({ ratingText: e.target.value })}
+            />
+          </div>
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="hp-happy-text">Happy Customers Text</label>
+            <input
+              id="hp-happy-text"
+              className="input"
+              placeholder="e.g. 5000+ happy customers"
+              value={hero.happyCustomersText || ""}
+              onChange={(e) => updateHero({ happyCustomersText: e.target.value })}
+            />
+          </div>
+        </div>
+      </div>
+
       {/* Step 1: Visual Product Picker */}
       <div className="panel" style={{ padding: 20 }}>
         <h2 className="panel-title" style={{ marginBottom: 6 }}>
