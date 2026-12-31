@@ -23,6 +23,8 @@ export const DEFAULT_SITE_SETTINGS = {
 
   hero: {
     enabled: true,
+    showRating: true,
+    ratingText: "",
     happyCustomersText: "5000+ happy customers",
     defaultEyebrow: "TRUSTED QUALITY · OPEN-BOX COD",
     selectedSlugs: [],

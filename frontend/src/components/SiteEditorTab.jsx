@@ -772,6 +772,50 @@ export default function SiteEditorTab({ products = [], onNotice }) {
           </div>
         </div>
 
+        <div
+          className="form-grid-2"
+          style={{
+            padding: 12,
+            border: "1px solid var(--line)",
+            borderRadius: 8,
+            background: "var(--surface)",
+            alignItems: "end",
+          }}
+        >
+          <div className="field" style={{ margin: 0 }}>
+            <label>Hero Star Rating Line (★ 4.8 Product, reviews)</label>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button
+                type="button"
+                className={`btn btn-sm ${draft.hero?.showRating !== false ? "btn-primary" : "btn-outline"}`}
+                onClick={() =>
+                  updateSection("hero", {
+                    showRating: draft.hero?.showRating === false,
+                  })
+                }
+              >
+                {draft.hero?.showRating !== false ? "Visible ✓ (Show Rating)" : "Hidden (No Rating)"}
+              </button>
+              <span className="form-note" style={{ margin: 0 }}>
+                Toggle to show or hide rating on hero banner.
+              </span>
+            </div>
+          </div>
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="se-hero-rating-text">Custom Rating Text (Optional)</label>
+            <input
+              id="se-hero-rating-text"
+              className="input"
+              placeholder="Leave empty for auto (4.8 Product, 75 reviews)"
+              value={draft.hero?.ratingText || ""}
+              disabled={draft.hero?.showRating === false}
+              onChange={(e) =>
+                updateSection("hero", { ratingText: e.target.value })
+              }
+            />
+          </div>
+        </div>
+
         {(Array.isArray(draft.hero?.selectedSlugs) &&
         draft.hero.selectedSlugs.length > 0
           ? draft.hero.selectedSlugs

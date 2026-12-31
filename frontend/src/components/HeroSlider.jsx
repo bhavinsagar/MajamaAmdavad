@@ -261,17 +261,27 @@ export default function HeroSlider({ products = [], reviews = [] }) {
             </div>
 
             <div className="hero-trust-row" style={{ color: textColor, opacity: 0.9 }}>
-              {displayReviewCount > 0 && (
-                <span className="hero-rating">
-                  <span className="hero-star" style={{ color: textColor }} aria-hidden="true">
-                    ★
+              {heroConfig.showRating !== false &&
+                (heroConfig.ratingText?.trim() ? (
+                  <span className="hero-rating">
+                    <span className="hero-star" style={{ color: textColor }} aria-hidden="true">
+                      ★
+                    </span>
+                    <span>{heroConfig.ratingText.trim()}</span>
                   </span>
-                  <strong style={{ color: textColor }}>{displayAvg}</strong>
-                  <span>
-                    {shortName}, {displayReviewCount} reviews
-                  </span>
-                </span>
-              )}
+                ) : (
+                  displayReviewCount > 0 && (
+                    <span className="hero-rating">
+                      <span className="hero-star" style={{ color: textColor }} aria-hidden="true">
+                        ★
+                      </span>
+                      <strong style={{ color: textColor }}>{displayAvg}</strong>
+                      <span>
+                        {shortName}, {displayReviewCount} reviews
+                      </span>
+                    </span>
+                  )
+                ))}
               {heroConfig.happyCustomersText?.trim() && (
                 <span className="hero-customers">
                   {heroConfig.happyCustomersText}
