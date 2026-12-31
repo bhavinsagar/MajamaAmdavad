@@ -246,35 +246,48 @@ async def persist_admin_sessions(request: Request, call_next):
             creds = {}
         if check_connection():
             auth_doc = get_db()["admin_auth"].find_one({"_id": "primary"})
-            if auth_doc and auth_doc.get("passwordHash"):
+            if auth_doc:
                 req_user = str(creds.get("username") or "").strip()
                 req_pass = str(creds.get("password") or "")
                 expected_user = auth_doc.get("username") or os.getenv("ADMIN_USERNAME", "admin")
-                if req_user == expected_user and _verify_password(req_pass, auth_doc["passwordHash"]):
-                    new_token = secrets.token_urlsafe(32)
-                    attr_name, kind, val = _inject_token_into_backend(new_token, req_user)
-                    get_db()["admin_sessions"].update_one(
-                        {"_id": new_token},
-                        {
-                            "$set": {
-                                "attrName": attr_name,
-                                "kind": kind,
-                                "val": val,
-                                "createdAt": datetime.now(timezone.utc).isoformat(),
-                            }
-                        },
-                        upsert=True,
-                    )
+                if auth_doc.get("passwordHash"):
+                    if req_user == expected_user and _verify_password(req_pass, auth_doc["passwordHash"]):
+                        new_token = secrets.token_urlsafe(32)
+                        attr_name, kind, val = _inject_token_into_backend(new_token, req_user)
+                        get_db()["admin_sessions"].update_one(
+                            {"_id": new_token},
+                            {
+                                "$set": {
+                                    "attrName": attr_name,
+                                    "kind": kind,
+                                    "val": val,
+                                    "createdAt": datetime.now(timezone.utc).isoformat(),
+                                }
+                            },
+                            upsert=True,
+                        )
+                        return Response(
+                            content=json.dumps({"token": new_token, "username": req_user}),
+                            status_code=200,
+                            media_type="application/json",
+                        )
                     return Response(
-                        content=json.dumps({"token": new_token, "username": req_user}),
-                        status_code=200,
+                        content=json.dumps({"detail": "Invalid admin username or password."}),
+                        status_code=401,
                         media_type="application/json",
                     )
-                return Response(
-                    content=json.dumps({"detail": "Invalid admin username or password."}),
-                    status_code=401,
-                    media_type="application/json",
-                )
+                if auth_doc.get("username"):
+                    if req_user != expected_user:
+                        return Response(
+                            content=json.dumps({"detail": "Invalid admin username or password."}),
+                            status_code=401,
+                            media_type="application/json",
+                        )
+                    # Forward with backend's configured username so backend_main verifies the original password
+                    body_bytes = json.dumps({
+                        "username": os.getenv("ADMIN_USERNAME", "admin"),
+                        "password": req_pass,
+                    }).encode("utf-8")
 
         # Fallback: rebuild request stream and run backend login
         async def receive():
@@ -336,7 +349,8 @@ def get_admin_profile(x_admin_token: str = Header(default="")):
     if not x_admin_token:
         raise HTTPException(status_code=401, detail="Admin authentication required.")
     contacts = _get_recovery_contacts()
-    username = os.getenv("ADMIN_USERNAME", "admin")
+    existing_auth = get_db()["admin_auth"].find_one({"_id": "primary"}) or {}
+    username = existing_auth.get("username") or os.getenv("ADMIN_USERNAME", "admin")
     if check_connection():
         doc = get_db()["admin_auth"].find_one({"_id": "primary"}) or {}
         if doc.get("username"):
@@ -345,6 +359,39 @@ def get_admin_profile(x_admin_token: str = Header(default="")):
         "username": username,
         "recoveryEmail": contacts["email"],
         "recoveryPhone": contacts["phone"],
+    }
+
+
+@app.put("/api/admin/profile/username")
+async def update_admin_username(
+    request: Request,
+    x_admin_token: str = Header(default=""),
+):
+    if not x_admin_token:
+        raise HTTPException(status_code=401, detail="Admin authentication required.")
+    if not check_connection():
+        raise HTTPException(status_code=503, detail="Database unavailable.")
+    body = await request.json()
+    new_username = str(body.get("username") or "").strip()
+    if not re.match(r"^[a-zA-Z0-9_.-]{3,32}$", new_username):
+        raise HTTPException(
+            status_code=400,
+            detail="Username must be 3–32 characters (letters, numbers, _ . - only).",
+        )
+    get_db()["admin_auth"].update_one(
+        {"_id": "primary"},
+        {
+            "$set": {
+                "username": new_username,
+                "updatedAt": datetime.now(timezone.utc).isoformat(),
+            }
+        },
+        upsert=True,
+    )
+    return {
+        "ok": True,
+        "username": new_username,
+        "message": f"Admin username updated to '{new_username}'!",
     }
 
 
@@ -575,7 +622,8 @@ async def reset_admin_password(request: Request):
     if not doc or not doc.get("verified") or not secrets.compare_digest(reset_token, str(doc.get("resetToken") or "")):
         raise HTTPException(status_code=400, detail="Verification expired. Please verify OTP again.")
 
-    username = os.getenv("ADMIN_USERNAME", "admin")
+    existing_auth = get_db()["admin_auth"].find_one({"_id": "primary"}) or {}
+    username = existing_auth.get("username") or os.getenv("ADMIN_USERNAME", "admin")
     get_db()["admin_auth"].update_one(
         {"_id": "primary"},
         {

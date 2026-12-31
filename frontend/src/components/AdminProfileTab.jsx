@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 
 export default function AdminProfileTab({ token, onNotice }) {
   const [username, setUsername] = useState("admin");
+  const [newUsername, setNewUsername] = useState("admin");
+  const [userBusy, setUserBusy] = useState(false);
   const [recoveryEmail, setRecoveryEmail] = useState("");
   const [recoveryPhone, setRecoveryPhone] = useState("");
 
@@ -29,6 +31,7 @@ export default function AdminProfileTab({ token, onNotice }) {
         if (!mounted) return;
         if (!ok) throw new Error(d.detail || "Could not load profile.");
         setUsername(d.username || "admin");
+        setNewUsername(d.username || "admin");
         setRecoveryEmail(d.recoveryEmail || "");
         setRecoveryPhone(d.recoveryPhone || "");
         setNewEmail(d.recoveryEmail || "");
@@ -40,7 +43,37 @@ export default function AdminProfileTab({ token, onNotice }) {
       .finally(() => {
         if (mounted) setLoading(false);
       });
-    return () => {
+    async function handleSaveUsername(e) {
+    e.preventDefault();
+    setError("");
+    const cleaned = newUsername.trim();
+    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(cleaned)) {
+      setError("Username must be 3–32 characters (letters, numbers, _ . - only).");
+      return;
+    }
+    setUserBusy(true);
+    try {
+      const res = await fetch("/api/admin/profile/username", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Token": token,
+        },
+        body: JSON.stringify({ username: cleaned }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not update username.");
+      setUsername(data.username || cleaned);
+      setNewUsername(data.username || cleaned);
+      onNotice?.(data.message || `Admin username updated to '${cleaned}'!`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUserBusy(false);
+    }
+  }
+
+  return () => {
       mounted = false;
     };
   }, [token]);
@@ -115,6 +148,36 @@ export default function AdminProfileTab({ token, onNotice }) {
     }
   }
 
+  async function handleSaveUsername(e) {
+    e.preventDefault();
+    setError("");
+    const cleaned = newUsername.trim();
+    if (!/^[a-zA-Z0-9_.-]{3,32}$/.test(cleaned)) {
+      setError("Username must be 3–32 characters (letters, numbers, _ . - only).");
+      return;
+    }
+    setUserBusy(true);
+    try {
+      const res = await fetch("/api/admin/profile/username", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Admin-Token": token,
+        },
+        body: JSON.stringify({ username: cleaned }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not update username.");
+      setUsername(data.username || cleaned);
+      setNewUsername(data.username || cleaned);
+      onNotice?.(data.message || `Admin username updated to '${cleaned}'!`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUserBusy(false);
+    }
+  }
+
   return (
     <div style={{ maxWidth: 660, display: "grid", gap: 18 }}>
       <div className="admin-panel-card" style={{ borderLeft: "5px solid #800020" }}>
@@ -135,10 +198,42 @@ export default function AdminProfileTab({ token, onNotice }) {
           </div>
         ) : (
           <div style={{ display: "grid", gap: 18 }}>
-            <div className="field">
-              <label>Admin Username</label>
-              <input className="input" value={username} disabled style={{ background: "#f8fafc" }} />
-            </div>
+            {/* Editable Admin Username */}
+            <form
+              onSubmit={handleSaveUsername}
+              style={{
+                padding: 14,
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                display: "grid",
+                gap: 10,
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+                <strong style={{ color: "#142D4E", fontSize: 14 }}>👤 Admin Username</strong>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#142D4E" }}>
+                  Current: {username}
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <input
+                  className="input"
+                  style={{ flex: "1 1 220px" }}
+                  required
+                  value={newUsername}
+                  onChange={(e) => setNewUsername(e.target.value)}
+                  placeholder="Enter new admin username"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm"
+                  disabled={userBusy}
+                >
+                  {userBusy ? "Saving..." : "Save Username"}
+                </button>
+              </div>
+            </form>
 
             {/* Fixed Email with OTP Verification */}
             <div style={{ padding: 14, borderRadius: 12, border: "1px solid #e2e8f0", background: "#f8fafc", display: "grid", gap: 10 }}>
