@@ -4278,6 +4278,7 @@ iframe {
   .hero-grid {
     display: flex !important;
     flex-direction: column !important;
+    align-items: stretch !important;
     gap: 0 !important;
   }
 
@@ -4287,15 +4288,21 @@ iframe {
 
   .hero-eyebrow {
     order: 1;
+    width: 100%;
+    text-align: left !important;
     margin-bottom: 8px;
   }
 
   .hero-title {
     order: 2;
+    width: 100%;
+    text-align: left !important;
   }
 
   .hero-sub {
     order: 3;
+    width: 100%;
+    text-align: left !important;
     margin-top: 10px;
   }
 
