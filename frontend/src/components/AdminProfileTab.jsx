@@ -790,7 +790,39 @@ export default function AdminProfileTab({ token, onNotice }) {
           <hr style={{ border: "none", borderTop: "1px solid #e5ebf3", margin: "6px 0" }} />
 
           <strong style={{ fontSize: 13.5, color: "#800020" }}>2. Contact Page</strong>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {[
+              { key: "showHero", label: "Header" },
+              { key: "showForm", label: "Inquiry Form" },
+              { key: "showInfo", label: "Contact Info" },
+              { key: "showSocial", label: "Social Links" },
+              { key: "showBulkBox", label: "Bulk Orders Box" },
+            ].map((item) => {
+              const on = contactDraft[item.key] !== false;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`btn btn-sm ${on ? "btn-primary" : "btn-outline"}`}
+                  onClick={() =>
+                    setContactDraft((p) => ({ ...p, [item.key]: !on }))
+                  }
+                >
+                  {item.label}: {on ? "Visible ✓" : "Hidden"}
+                </button>
+              );
+            })}
+          </div>
           <div className="form-grid-2">
+            <div className="field">
+              <label>Contact Eyebrow</label>
+              <input
+                className="input"
+                placeholder="Contact"
+                value={contactDraft.eyebrow || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, eyebrow: e.target.value }))}
+              />
+            </div>
             <div className="field">
               <label>Contact Heading</label>
               <input
@@ -800,15 +832,15 @@ export default function AdminProfileTab({ token, onNotice }) {
                 onChange={(e) => setContactDraft((p) => ({ ...p, title: e.target.value }))}
               />
             </div>
-            <div className="field">
-              <label>Support Hours</label>
-              <input
-                className="input"
-                placeholder="Mon–Sat, 10:00 AM – 6:00 PM IST"
-                value={contactDraft.hours || ""}
-                onChange={(e) => setContactDraft((p) => ({ ...p, hours: e.target.value }))}
-              />
-            </div>
+          </div>
+          <div className="field">
+            <label>Contact Subtitle</label>
+            <input
+              className="input"
+              placeholder="Product questions, order support, or bulk inquiries — send us a message and we'll help you next."
+              value={contactDraft.subtitle || ""}
+              onChange={(e) => setContactDraft((p) => ({ ...p, subtitle: e.target.value }))}
+            />
           </div>
           <div className="form-grid-2">
             <div className="field">
@@ -830,14 +862,45 @@ export default function AdminProfileTab({ token, onNotice }) {
               />
             </div>
           </div>
-          <div className="field">
-            <label>Contact Subtitle</label>
-            <input
-              className="input"
-              placeholder="Product questions, order support, or bulk inquiries..."
-              value={contactDraft.subtitle || ""}
-              onChange={(e) => setContactDraft((p) => ({ ...p, subtitle: e.target.value }))}
-            />
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Address (Shown in Contact Info)</label>
+              <input
+                className="input"
+                placeholder="Ahmedabad, Gujarat"
+                value={contactDraft.address || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, address: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Support Hours</label>
+              <input
+                className="input"
+                placeholder="Mon–Sat, 10:00 AM – 6:00 PM IST"
+                value={contactDraft.hours || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, hours: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Form Heading</label>
+              <input
+                className="input"
+                placeholder="How can we help?"
+                value={contactDraft.formTitle || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, formTitle: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Form Subtitle</label>
+              <input
+                className="input"
+                placeholder="Questions about products, orders, or bulk inquiries."
+                value={contactDraft.formSubtitle || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, formSubtitle: e.target.value }))}
+              />
+            </div>
           </div>
 
           {pageSaveError && <div className="form-error">{pageSaveError}</div>}

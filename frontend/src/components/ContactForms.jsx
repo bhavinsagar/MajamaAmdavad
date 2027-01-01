@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
+import { useSiteSettings } from "../hooks/useSiteSettings.js";
 import { identifyVisitorProfile } from "../utils/visitorAnalytics.js";
 
 const BULK_PRODUCTS = [
@@ -43,6 +44,8 @@ export default function ContactForms() {
 }
 
 function GeneralForm() {
+  const settings = useSiteSettings();
+  const cp = settings.contactPage || {};
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -94,11 +97,13 @@ function GeneralForm() {
   return (
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div>
-        <p className="eyebrow">General Inquiry</p>
+        <p className="eyebrow">{cp.formEyebrow || "General Inquiry"}</p>
         <h2 className="panel-title" style={{ marginTop: 6, marginBottom: 4 }}>
-          How can we help?
+          {cp.formTitle || "How can we help?"}
         </h2>
-        <p className="form-note">Questions about products, orders, or skincare advice.</p>
+        <p className="form-note">
+          {cp.formSubtitle || "Questions about products, orders, or bulk inquiries."}
+        </p>
       </div>
 
       <div className="form-grid-2">
