@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { saveSiteSettings, useSiteSettings } from "../hooks/useSiteSettings.js";
+import { DEFAULT_PRIVACY_SECTIONS } from "../pages/PrivacyPage.jsx";
+import { DEFAULT_TERMS_SECTIONS } from "../pages/TermsPage.jsx";
 
 function compressLogoFile(file, maxWidth = 420) {
   return new Promise((resolve, reject) => {
@@ -40,6 +42,24 @@ export default function AdminProfileTab({ token, onNotice }) {
   const [brandOtpMsg, setBrandOtpMsg] = useState("");
   const [aboutDraft, setAboutDraft] = useState(() => siteSettings.aboutPage || {});
   const [contactDraft, setContactDraft] = useState(() => siteSettings.contactPage || {});
+  const [privacyDraft, setPrivacyDraft] = useState(() => ({
+    title: siteSettings.privacyPage?.title || "Privacy Policy",
+    subtitle: siteSettings.privacyPage?.subtitle || "Last Updated: December 26, 2026",
+    sections:
+      Array.isArray(siteSettings.privacyPage?.sections) &&
+      siteSettings.privacyPage.sections.length > 0
+        ? siteSettings.privacyPage.sections
+        : DEFAULT_PRIVACY_SECTIONS,
+  }));
+  const [termsDraft, setTermsDraft] = useState(() => ({
+    title: siteSettings.termsPage?.title || "Terms & Conditions",
+    subtitle: siteSettings.termsPage?.subtitle || "Last Updated: December 26, 2026",
+    sections:
+      Array.isArray(siteSettings.termsPage?.sections) &&
+      siteSettings.termsPage.sections.length > 0
+        ? siteSettings.termsPage.sections
+        : DEFAULT_TERMS_SECTIONS,
+  }));
   const [brandOtpError, setBrandOtpError] = useState("");
 
   const brandOrLogoChanged =
@@ -817,6 +837,235 @@ export default function AdminProfileTab({ token, onNotice }) {
               }}
             >
               Save About &amp; Contact ✓
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Privacy Policy & Terms of Service Editor */}
+      <div
+        className="admin-panel-card"
+        style={{
+          background: "#FFFFFF",
+          borderRadius: 16,
+          border: "1px solid #e2e8f0",
+          borderTop: "5px solid #142D4E",
+          padding: 24,
+          boxShadow: "0 6px 20px rgba(20, 45, 78, 0.06)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#142D4E" }}>
+            Privacy Policy &amp; Terms of Service Editor
+          </h2>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+              Privacy ↗
+            </a>
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+              Terms ↗
+            </a>
+          </div>
+        </div>
+        <p className="muted" style={{ margin: "0 0 18px", fontSize: 13 }}>
+          Edit your store&apos;s Privacy Policy and Terms &amp; Conditions pages directly from Profile.
+        </p>
+
+        <div style={{ display: "grid", gap: 14 }}>
+          <strong style={{ fontSize: 13.5, color: "#800020" }}>1. Privacy Policy</strong>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Page Title</label>
+              <input
+                className="input"
+                value={privacyDraft.title}
+                onChange={(e) => setPrivacyDraft((p) => ({ ...p, title: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Subtitle (Last Updated)</label>
+              <input
+                className="input"
+                value={privacyDraft.subtitle}
+                onChange={(e) => setPrivacyDraft((p) => ({ ...p, subtitle: e.target.value }))}
+              />
+            </div>
+          </div>
+          {privacyDraft.sections.map((sec, idx) => (
+            <div
+              key={`priv-${idx}`}
+              style={{
+                border: "1px solid #e2e8f0",
+                borderRadius: 10,
+                padding: 12,
+                background: "#f8fafc",
+                display: "grid",
+                gap: 8,
+              }}
+            >
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input
+                  className="input"
+                  placeholder="Section Heading"
+                  value={sec.title}
+                  onChange={(e) =>
+                    setPrivacyDraft((p) => ({
+                      ...p,
+                      sections: p.sections.map((s, i) =>
+                        i === idx ? { ...s, title: e.target.value } : s,
+                      ),
+                    }))
+                  }
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ color: "#800020", borderColor: "#800020" }}
+                  onClick={() =>
+                    setPrivacyDraft((p) => ({
+                      ...p,
+                      sections: p.sections.filter((_, i) => i !== idx),
+                    }))
+                  }
+                >
+                  ✕
+                </button>
+              </div>
+              <textarea
+                className="textarea"
+                rows={2}
+                placeholder="Section details..."
+                value={sec.body}
+                onChange={(e) =>
+                  setPrivacyDraft((p) => ({
+                    ...p,
+                    sections: p.sections.map((s, i) =>
+                      i === idx ? { ...s, body: e.target.value } : s,
+                    ),
+                  }))
+                }
+              />
+            </div>
+          ))}
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            style={{ width: "fit-content" }}
+            onClick={() =>
+              setPrivacyDraft((p) => ({
+                ...p,
+                sections: [...p.sections, { title: "New Section", body: "" }],
+              }))
+            }
+          >
+            + Add Privacy Section
+          </button>
+
+          <hr style={{ border: "none", borderTop: "1px solid #e5ebf3", margin: "6px 0" }} />
+
+          <strong style={{ fontSize: 13.5, color: "#800020" }}>2. Terms &amp; Conditions</strong>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Page Title</label>
+              <input
+                className="input"
+                value={termsDraft.title}
+                onChange={(e) => setTermsDraft((p) => ({ ...p, title: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Subtitle (Last Updated)</label>
+              <input
+                className="input"
+                value={termsDraft.subtitle}
+                onChange={(e) => setTermsDraft((p) => ({ ...p, subtitle: e.target.value }))}
+              />
+            </div>
+          </div>
+          {termsDraft.sections.map((sec, idx) => (
+            <div
+              key={`term-${idx}`}
+              style={{
+                border: "1px solid #e2e8f0",
+                borderRadius: 10,
+                padding: 12,
+                background: "#f8fafc",
+                display: "grid",
+                gap: 8,
+              }}
+            >
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input
+                  className="input"
+                  placeholder="Section Heading"
+                  value={sec.title}
+                  onChange={(e) =>
+                    setTermsDraft((p) => ({
+                      ...p,
+                      sections: p.sections.map((s, i) =>
+                        i === idx ? { ...s, title: e.target.value } : s,
+                      ),
+                    }))
+                  }
+                />
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ color: "#800020", borderColor: "#800020" }}
+                  onClick={() =>
+                    setTermsDraft((p) => ({
+                      ...p,
+                      sections: p.sections.filter((_, i) => i !== idx),
+                    }))
+                  }
+                >
+                  ✕
+                </button>
+              </div>
+              <textarea
+                className="textarea"
+                rows={2}
+                placeholder="Section details..."
+                value={sec.body}
+                onChange={(e) =>
+                  setTermsDraft((p) => ({
+                    ...p,
+                    sections: p.sections.map((s, i) =>
+                      i === idx ? { ...s, body: e.target.value } : s,
+                    ),
+                  }))
+                }
+              />
+            </div>
+          ))}
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            style={{ width: "fit-content" }}
+            onClick={() =>
+              setTermsDraft((p) => ({
+                ...p,
+                sections: [...p.sections, { title: "New Term", body: "" }],
+              }))
+            }
+          >
+            + Add Terms Section
+          </button>
+
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                saveSiteSettings({
+                  ...siteSettings,
+                  privacyPage: privacyDraft,
+                  termsPage: termsDraft,
+                });
+                onNotice?.("Privacy Policy & Terms of Service saved!");
+              }}
+            >
+              Save Privacy &amp; Terms ✓
             </button>
           </div>
         </div>

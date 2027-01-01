@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { siteConfig } from "../data/siteConfig.js";
+import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
-const sections = [
+export const DEFAULT_PRIVACY_SECTIONS = [
   {
     title: "1. Information We Collect",
     body: "When you place an order, submit a contact form, or send a bulk inquiry, we collect the details you provide — such as your name, email address, mobile number, shipping address, and order notes.",
@@ -33,13 +34,22 @@ const sections = [
 ];
 
 export default function PrivacyPage() {
+  const settings = useSiteSettings();
+  const pp = settings.privacyPage || {};
+  const sections =
+    Array.isArray(pp.sections) && pp.sections.length > 0
+      ? pp.sections
+      : DEFAULT_PRIVACY_SECTIONS;
+
   return (
     <>
       <section className="page-hero">
         <div className="container">
-          <p className="eyebrow">Legal</p>
-          <h1 className="page-title">Privacy Policy</h1>
-          <p className="page-subtitle">Last Updated: December 26, 2026</p>
+          <p className="eyebrow">{pp.eyebrow || "Legal"}</p>
+          <h1 className="page-title">{pp.title || "Privacy Policy"}</h1>
+          <p className="page-subtitle">
+            {pp.subtitle || "Last Updated: December 26, 2026"}
+          </p>
         </div>
       </section>
 

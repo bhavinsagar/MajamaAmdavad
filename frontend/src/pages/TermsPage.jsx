@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { siteConfig } from "../data/siteConfig.js";
+import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
-const sections = [
+export const DEFAULT_TERMS_SECTIONS = [
   {
     title: "1. Acceptance of Terms",
     body: "By browsing or placing an order on the Majama Ahmedabad website, you agree to these Terms & Conditions.",
@@ -29,13 +30,22 @@ const sections = [
 ];
 
 export default function TermsPage() {
+  const settings = useSiteSettings();
+  const tp = settings.termsPage || {};
+  const sections =
+    Array.isArray(tp.sections) && tp.sections.length > 0
+      ? tp.sections
+      : DEFAULT_TERMS_SECTIONS;
+
   return (
     <>
       <section className="page-hero">
         <div className="container">
-          <p className="eyebrow">Legal</p>
-          <h1 className="page-title">Terms &amp; Conditions</h1>
-          <p className="page-subtitle">Last Updated: December 26, 2026</p>
+          <p className="eyebrow">{tp.eyebrow || "Legal"}</p>
+          <h1 className="page-title">{tp.title || "Terms & Conditions"}</h1>
+          <p className="page-subtitle">
+            {tp.subtitle || "Last Updated: December 26, 2026"}
+          </p>
         </div>
       </section>
 
