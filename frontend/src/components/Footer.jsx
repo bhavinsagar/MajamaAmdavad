@@ -1,20 +1,48 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
-import { EmailIcon, InstagramIcon, WhatsAppIcon } from "./Icons.jsx";
+import { EmailIcon, WhatsAppIcon } from "./Icons.jsx";
 
 function FacebookIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-      <path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z" />
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#1877F2" />
+      <path
+        fill="#FFFFFF"
+        d="M13.5 19v-6.2h2.08l.31-2.42H13.5V8.83c0-.7.19-1.18 1.2-1.18h1.28V5.48c-.22-.03-.98-.1-1.87-.1-1.85 0-3.11 1.13-3.11 3.2v1.8H8.9v2.42H11V19h2.5z"
+      />
+    </svg>
+  );
+}
+
+function InstagramBrandIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+      <defs>
+        <radialGradient id="igGradFooter" cx="30%" cy="107%" r="150%">
+          <stop offset="0%" stopColor="#fdf497" />
+          <stop offset="5%" stopColor="#fdf497" />
+          <stop offset="45%" stopColor="#fd5949" />
+          <stop offset="60%" stopColor="#d6249f" />
+          <stop offset="90%" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGradFooter)" />
+      <rect x="5.5" y="5.5" width="13" height="13" rx="3.8" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
+      <circle cx="12" cy="12" r="3.1" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
+      <circle cx="16.2" cy="7.8" r="1" fill="#FFFFFF" />
     </svg>
   );
 }
 
 function YouTubeIcon() {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true">
-      <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+      <path
+        fill="#FF0000"
+        d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+      />
+      <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
     </svg>
   );
 }
@@ -91,9 +119,9 @@ export default function Footer() {
         <div className="footer-centered-socials">
           {[
             { url: f.facebook, label: "Facebook", icon: <FacebookIcon /> },
-            { url: f.instagram, label: "Instagram", icon: <InstagramIcon /> },
+            { url: f.instagram, label: "Instagram", icon: <InstagramBrandIcon /> },
             { url: f.youtube, label: "YouTube", icon: <YouTubeIcon /> },
-            { url: f.whatsapp, label: "WhatsApp", icon: <WhatsAppIcon /> },
+            { url: f.whatsapp, label: "WhatsApp", icon: <span style={{ color: "#25D366", display: "inline-flex" }}><WhatsAppIcon size={24} /></span> },
             {
               url: f.email?.trim() ? `mailto:${f.email.trim()}` : "",
               label: "Email",
