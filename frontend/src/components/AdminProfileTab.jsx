@@ -40,6 +40,7 @@ export default function AdminProfileTab({ token, onNotice }) {
   const [brandOtpToken, setBrandOtpToken] = useState("");
   const [brandOtpBusy, setBrandOtpBusy] = useState(false);
   const [brandOtpMsg, setBrandOtpMsg] = useState("");
+  const [profileSection, setProfileSection] = useState("account");
   const [aboutDraft, setAboutDraft] = useState(() => siteSettings.aboutPage || {});
   const [contactDraft, setContactDraft] = useState(() => siteSettings.contactPage || {});
   const [privacyDraft, setPrivacyDraft] = useState(() => ({
@@ -310,17 +311,31 @@ export default function AdminProfileTab({ token, onNotice }) {
     onNotice?.("Brand Name & Store Logo updated live!");
   }
 
+  const PROFILE_SECTIONS = [
+    { id: "account", label: "🔐 Account & OTP", hint: "Username, Email & Mobile" },
+    { id: "brand", label: "🏷️ Brand & Logo", hint: "Store Name & Logo" },
+    { id: "about_contact", label: "📄 About & Contact", hint: "Story, Mission & Info" },
+    { id: "legal", label: "⚖️ Privacy & Terms", hint: "Privacy Policy & Terms" },
+  ];
+
   return (
-    <div
-      style={{
-        maxWidth: 1120,
-        margin: "0 auto",
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
-        gap: 20,
-        alignItems: "start",
-      }}
-    >
+    <div className="editor-split-layout">
+      <aside className="editor-sidebar" aria-label="Profile sections">
+        {PROFILE_SECTIONS.map((sec) => (
+          <button
+            key={sec.id}
+            type="button"
+            className={`editor-nav-btn${profileSection === sec.id ? " active" : ""}`}
+            onClick={() => setProfileSection(sec.id)}
+          >
+            <strong>{sec.label}</strong>
+            <span>{sec.hint}</span>
+          </button>
+        ))}
+      </aside>
+
+      <div className="editor-content-col">
+      {profileSection === "account" && (
       <div
         className="admin-panel-card"
         style={{
@@ -493,8 +508,10 @@ export default function AdminProfileTab({ token, onNotice }) {
           </div>
         )}
       </div>
+      )}
 
       {/* Store Brand Name & Logo (OTP Protected) */}
+      {profileSection === "brand" && (
       <div
         className="admin-panel-card"
         style={{
@@ -688,8 +705,10 @@ export default function AdminProfileTab({ token, onNotice }) {
           )}
         </div>
       </div>
+      )}
 
       {/* About & Contact Page Editor */}
+      {profileSection === "about_contact" && (
       <div
         className="admin-panel-card"
         style={{
@@ -841,8 +860,10 @@ export default function AdminProfileTab({ token, onNotice }) {
           </div>
         </div>
       </div>
+      )}
 
       {/* Privacy Policy & Terms of Service Editor */}
+      {profileSection === "legal" && (
       <div
         className="admin-panel-card"
         style={{
@@ -1069,6 +1090,8 @@ export default function AdminProfileTab({ token, onNotice }) {
             </button>
           </div>
         </div>
+      </div>
+      )}
       </div>
     </div>
   );
