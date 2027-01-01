@@ -8,7 +8,8 @@ let inFlightReviews = null;
 
 function readCache(key) {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw =
+      window.sessionStorage.getItem(key) || window.localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || !parsed.data) return null;
@@ -19,16 +20,44 @@ function readCache(key) {
 }
 
 function writeCache(key, data) {
+  const payload = JSON.stringify({ ts: Date.now(), data });
   try {
-    window.localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+    window.sessionStorage.setItem(key, payload);
   } catch {
-    // Ignore storage quota errors (e.g. if many large base64 images exceed localStorage)
+    // ignore sessionStorage quota
+  }
+  try {
+    window.localStorage.setItem(key, payload);
+  } catch {
+    // If full products payload exceeds localStorage quota, store compact cover-only cache
+    if (key === PRODUCTS_CACHE_KEY && Array.isArray(data?.products)) {
+      try {
+        const compact = {
+          ...data,
+          products: data.products.map((p) => ({
+            ...p,
+            images: p.listingImage
+              ? [p.listingImage]
+              : p.images?.[0]
+                ? [p.images[0]]
+                : [],
+          })),
+        };
+        window.localStorage.setItem(
+          key,
+          JSON.stringify({ ts: Date.now(), data: compact }),
+        );
+      } catch {
+        // Ignore if still over quota
+      }
+    }
   }
 }
 
 export function invalidateCatalogCache() {
   inFlightProducts = null;
   try {
+    window.sessionStorage.removeItem(PRODUCTS_CACHE_KEY);
     window.localStorage.removeItem(PRODUCTS_CACHE_KEY);
   } catch {
     // ignore
