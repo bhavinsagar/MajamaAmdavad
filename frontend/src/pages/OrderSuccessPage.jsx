@@ -250,7 +250,10 @@ export default function OrderSuccessPage() {
               {cp.codThankYouText || "Thank you for choosing our Majama Amdavad!"}
             </p>
             <p className="form-note" style={{ margin: 0 }}>
-              Please keep {formatINR(order.pricing?.total)} ready (Cash / UPI) at the time of delivery.
+              {(
+                cp.codThankYouSubtext ||
+                "Please keep {amount} ready (Cash / UPI) at the time of delivery."
+              ).replace(/\{amount\}/g, formatINR(order.pricing?.total))}
             </p>
           </div>
         )}

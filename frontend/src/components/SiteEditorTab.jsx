@@ -3144,6 +3144,22 @@ export default function SiteEditorTab({ products = [], onNotice }) {
               }
             />
           </div>
+          <div className="field">
+            <label>COD Delivery Instruction Subtext (Use {"{amount}"} for order total)</label>
+            <input
+              className="input"
+              placeholder="Please keep {amount} ready (Cash / UPI) at the time of delivery."
+              value={
+                draft.checkoutPage?.codThankYouSubtext ??
+                "Please keep {amount} ready (Cash / UPI) at the time of delivery."
+              }
+              onChange={(e) =>
+                updateSection("checkoutPage", {
+                  codThankYouSubtext: e.target.value,
+                })
+              }
+            />
+          </div>
         </div>
       </SectionCard>
         </>
