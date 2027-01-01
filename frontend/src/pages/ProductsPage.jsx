@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api, getCachedProducts } from "../api.js";
 import ProductCard from "../components/ProductCard.jsx";
@@ -24,6 +24,7 @@ export default function ProductsPage() {
   const [priceFilter, setPriceFilter] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
   const [currentPage, setCurrentPage] = useState(1);
+  const pillsBarRef = useRef(null);
 
   useEffect(() => {
     let mounted = true;
@@ -175,28 +176,62 @@ export default function ProductsPage() {
           {!loading && !error && products.length > 0 && (
             <>
               {pageMeta.showCategories !== false && (
-                <div
-                  className={`category-pills-bar${(pageMeta.categoryBarStyle || "scroll") === "scroll" ? " scroll-row" : ""}`}
-                  role="tablist"
-                  aria-label="Filter products by category"
-                >
-                  {["All", ...categoryList].map((cat) => {
-                    const active = selectedCategory === cat;
-                    const count = counts[cat] || 0;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        className={`category-pill${active ? " active" : ""}`}
-                        onClick={() => handleSelect(cat)}
-                      >
-                        <span>{cat}</span>
-                        <span className="category-pill-count">{count}</span>
-                      </button>
-                    );
-                  })}
+                <div className="category-pills-outer">
+                  {(pageMeta.categoryBarStyle || "scroll") === "scroll" && (
+                    <button
+                      type="button"
+                      className="category-scroll-arrow"
+                      aria-label="Scroll categories left"
+                      onClick={() => {
+                        pillsBarRef.current?.scrollBy({ left: -160, behavior: "smooth" });
+                      }}
+                    >
+                      ‹
+                    </button>
+                  )}
+                  <div
+                    ref={pillsBarRef}
+                    className={`category-pills-bar${(pageMeta.categoryBarStyle || "scroll") === "scroll" ? " scroll-row" : ""}`}
+                    role="tablist"
+                    aria-label="Filter products by category"
+                  >
+                    {["All", ...categoryList].map((cat) => {
+                      const active = selectedCategory === cat;
+                      const count = counts[cat] || 0;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          className={`category-pill${active ? " active" : ""}`}
+                          onClick={(e) => {
+                            handleSelect(cat);
+                            e.currentTarget.scrollIntoView({
+                              behavior: "smooth",
+                              inline: "center",
+                              block: "nearest",
+                            });
+                          }}
+                        >
+                          <span>{cat}</span>
+                          <span className="category-pill-count">{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(pageMeta.categoryBarStyle || "scroll") === "scroll" && (
+                    <button
+                      type="button"
+                      className="category-scroll-arrow"
+                      aria-label="Scroll categories right"
+                      onClick={() => {
+                        pillsBarRef.current?.scrollBy({ left: 160, behavior: "smooth" });
+                      }}
+                    >
+                      ›
+                    </button>
+                  )}
                 </div>
               )}
 
