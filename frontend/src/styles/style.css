@@ -725,6 +725,8 @@ ol {
 }
 
 .mobile-menu {
+  position: relative;
+  z-index: 20;
   background: #FFFFFF;
   border-top: 1px solid rgba(20, 45, 78, 0.12);
   border-bottom: 3px solid #800020;

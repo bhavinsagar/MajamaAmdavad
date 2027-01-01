@@ -259,7 +259,7 @@ export default function Header() {
         )}
       </header>
 
-      <TickerBanner />
+      {!menuOpen && !searchOpen && <TickerBanner />}
     </div>
   );
 }
