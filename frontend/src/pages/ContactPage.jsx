@@ -1,7 +1,50 @@
 import ContactForms from "../components/ContactForms.jsx";
-import { InstagramIcon, WhatsAppIcon } from "../components/Icons.jsx";
+import { WhatsAppIcon } from "../components/Icons.jsx";
 import { siteConfig } from "../data/siteConfig.js";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
+
+function ContactFacebookIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <circle cx="12" cy="12" r="11" fill="#1877F2" />
+      <path
+        fill="#FFFFFF"
+        d="M13.5 19v-6.2h2.08l.31-2.42H13.5V8.83c0-.7.19-1.18 1.2-1.18h1.28V5.48c-.22-.03-.98-.1-1.87-.1-1.85 0-3.11 1.13-3.11 3.2v1.8H8.9v2.42H11V19h2.5z"
+      />
+    </svg>
+  );
+}
+
+function ContactInstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <defs>
+        <radialGradient id="igGradContact" cx="30%" cy="107%" r="150%">
+          <stop offset="0%" stopColor="#fdf497" />
+          <stop offset="45%" stopColor="#fd5949" />
+          <stop offset="60%" stopColor="#d6249f" />
+          <stop offset="90%" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#igGradContact)" />
+      <rect x="5.5" y="5.5" width="13" height="13" rx="3.8" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
+      <circle cx="12" cy="12" r="3.1" fill="none" stroke="#FFFFFF" strokeWidth="1.6" />
+      <circle cx="16.2" cy="7.8" r="1" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function ContactYouTubeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path
+        fill="#FF0000"
+        d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"
+      />
+      <path fill="#FFFFFF" d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    </svg>
+  );
+}
 
 export default function ContactPage() {
   const settings = useSiteSettings();
@@ -11,9 +54,11 @@ export default function ContactPage() {
   const phone = cp.phone?.trim() || ft.phone?.trim() || siteConfig.phone || "";
   const address = cp.address?.trim() || ft.address?.trim() || "";
   const hours = cp.hours?.trim() || "Mon–Sat, 10:00 AM – 6:00 PM IST";
-  const instaUrl = cp.instagramUrl?.trim() || ft.instagramUrl?.trim() || siteConfig.instagram;
+  const fbUrl = cp.facebookUrl?.trim() || ft.facebook?.trim() || "";
+  const instaUrl = cp.instagramUrl?.trim() || ft.instagram?.trim() || ft.instagramUrl?.trim() || siteConfig.instagram || "";
   const instaHandle = cp.instagramHandle?.trim() || "@majamaamdavad";
-  const whatsappUrl = cp.whatsappUrl?.trim() || ft.whatsappUrl?.trim() || siteConfig.whatsapp;
+  const ytUrl = cp.youtubeUrl?.trim() || ft.youtube?.trim() || "";
+  const whatsappUrl = cp.whatsappUrl?.trim() || ft.whatsapp?.trim() || ft.whatsappUrl?.trim() || siteConfig.whatsapp || "";
 
   return (
     <>
@@ -76,7 +121,20 @@ export default function ContactPage() {
               <div>
                 <h2 className="panel-title">Social</h2>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  {instaUrl && (
+                  {fbUrl && fbUrl !== "#" && (
+                    <a
+                      href={fbUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 14 }}
+                    >
+                      <span className="icon-box">
+                        <ContactFacebookIcon />
+                      </span>
+                      <span>{cp.facebookHandle?.trim() || "Facebook"}</span>
+                    </a>
+                  )}
+                  {instaUrl && instaUrl !== "#" && (
                     <a
                       href={instaUrl}
                       target="_blank"
@@ -84,9 +142,22 @@ export default function ContactPage() {
                       style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 14 }}
                     >
                       <span className="icon-box">
-                        <InstagramIcon />
+                        <ContactInstagramIcon />
                       </span>
                       <span>{instaHandle}</span>
+                    </a>
+                  )}
+                  {ytUrl && ytUrl !== "#" && (
+                    <a
+                      href={ytUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 14 }}
+                    >
+                      <span className="icon-box">
+                        <ContactYouTubeIcon />
+                      </span>
+                      <span>{cp.youtubeHandle?.trim() || "YouTube"}</span>
                     </a>
                   )}
                   {whatsappUrl && phone && (
@@ -96,8 +167,8 @@ export default function ContactPage() {
                       rel="noopener noreferrer"
                       style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 14 }}
                     >
-                      <span className="icon-box">
-                        <WhatsAppIcon />
+                      <span className="icon-box" style={{ color: "#25D366" }}>
+                        <WhatsAppIcon size={18} />
                       </span>
                       <span>{phone}</span>
                     </a>

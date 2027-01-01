@@ -902,6 +902,35 @@ export default function AdminProfileTab({ token, onNotice }) {
               />
             </div>
           </div>
+          <div className="form-grid-3">
+            <div className="field">
+              <label>Facebook URL</label>
+              <input
+                className="input"
+                placeholder="https://facebook.com/..."
+                value={contactDraft.facebookUrl || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, facebookUrl: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Instagram URL</label>
+              <input
+                className="input"
+                placeholder="https://instagram.com/..."
+                value={contactDraft.instagramUrl || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, instagramUrl: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>YouTube URL</label>
+              <input
+                className="input"
+                placeholder="https://youtube.com/@..."
+                value={contactDraft.youtubeUrl || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, youtubeUrl: e.target.value }))}
+              />
+            </div>
+          </div>
 
           {pageSaveError && <div className="form-error">{pageSaveError}</div>}
           <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
