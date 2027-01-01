@@ -5046,3 +5046,16 @@ iframe {
   font-weight: 800;
   border-bottom-color: #142D4E;
 }
+
+.order-success-sections {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 768px) {
+  .order-success-cod-box {
+    order: -1;
+    margin-top: 0 !important;
+    margin-bottom: 18px;
+  }
+}

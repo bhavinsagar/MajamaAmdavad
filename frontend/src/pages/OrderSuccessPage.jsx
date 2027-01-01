@@ -94,6 +94,7 @@ export default function OrderSuccessPage() {
           </div>
         </div>
 
+        <div className="order-success-sections">
         <div className="shop-layout">
           <div className="panel">
             <h2 className="panel-title">Items Ordered</h2>
@@ -221,6 +222,7 @@ export default function OrderSuccessPage() {
 
         {isCod && (
           <div
+            className="order-success-cod-box"
             style={{
               marginTop: 28,
               padding: "28px 24px",
@@ -257,6 +259,7 @@ export default function OrderSuccessPage() {
             </p>
           </div>
         )}
+        </div>
       </div>
     </section>
   );
