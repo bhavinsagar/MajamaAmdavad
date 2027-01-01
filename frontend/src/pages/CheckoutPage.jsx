@@ -941,6 +941,14 @@ export default function CheckoutPage() {
                 type="submit"
                 className="btn btn-primary btn-block"
                 disabled={submitting || !isPhoneValid || !isPinValid}
+                style={{
+                  background:
+                    !isPhoneValid || !isPinValid ? "#142D4E" : "#800020",
+                  borderColor:
+                    !isPhoneValid || !isPinValid ? "#142D4E" : "#800020",
+                  color: "#FFFFFF",
+                  opacity: submitting ? 0.7 : !isPhoneValid || !isPinValid ? 0.9 : 1,
+                }}
                 title={
                   !isPhoneValid
                     ? "Enter 10-digit mobile number to proceed"
