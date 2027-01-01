@@ -4676,13 +4676,32 @@ iframe {
   }
 
   .reel-card {
-    flex: 0 0 72%;
+    flex: 0 0 64%;
     scroll-snap-align: center;
     overflow: visible;
     border: none;
     background: transparent;
     box-shadow: none;
     position: relative;
+    transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+  }
+
+  .reel-card.is-side {
+    transform: scale(0.86);
+    opacity: 0.45;
+    filter: blur(2px);
+  }
+
+  .reel-card.is-side .reel-mobile-float-thumb {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .reel-card.is-center {
+    transform: scale(1);
+    opacity: 1;
+    filter: none;
+    z-index: 2;
   }
 
   .reel-media-wrap {

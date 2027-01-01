@@ -16,7 +16,9 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
   const [activeReelIdx, setActiveReelIdx] = useState(null);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [centerIdx, setCenterIdx] = useState(0);
   const modalVideoRef = useRef(null);
+  const gridRef = useRef(null);
   const touchStartX = useRef(null);
 
   const activeReels = (Array.isArray(reels) ? reels : [])
@@ -52,6 +54,37 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
       document.body.style.overflow = prevOverflow;
     };
   }, [activeReelIdx]);
+
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el || activeReels.length < 3) return;
+    if (typeof window !== "undefined" && window.innerWidth <= 640) {
+      const targetIdx = 1;
+      const card = el.children?.[targetIdx];
+      if (card) {
+        const left = card.offsetLeft - (el.clientWidth - card.clientWidth) / 2;
+        el.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+        setCenterIdx(targetIdx);
+      }
+    }
+  }, [activeReels.length]);
+
+  function handleGridScroll() {
+    const el = gridRef.current;
+    if (!el) return;
+    const containerCenter = el.scrollLeft + el.clientWidth / 2;
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    Array.from(el.children || []).forEach((child, idx) => {
+      const childCenter = child.offsetLeft + child.clientWidth / 2;
+      const dist = Math.abs(containerCenter - childCenter);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    });
+    setCenterIdx(bestIdx);
+  }
 
   if (activeReels.length === 0) return null;
 
@@ -95,7 +128,11 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
 
   return (
     <div className="new-arrival-reels-wrap">
-      <div className="new-arrival-reels-grid">
+      <div
+        ref={gridRef}
+        className="new-arrival-reels-grid"
+        onScroll={handleGridScroll}
+      >
         {activeReels.map((reel, idx) => {
           const url = reel.videoUrl.trim();
           const ytEmbed = getYouTubeEmbedUrl(url, {
@@ -118,7 +155,10 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
           const key = `${idx}-${url.slice(0, 24)}`;
 
           return (
-            <div key={key} className="reel-card">
+            <div
+              key={key}
+              className={`reel-card${idx === centerIdx ? " is-center" : " is-side"}`}
+            >
               <div
                 className="reel-media-wrap"
                 role="button"
