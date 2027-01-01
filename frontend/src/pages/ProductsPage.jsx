@@ -23,6 +23,7 @@ export default function ProductsPage() {
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
   const [priceFilter, setPriceFilter] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     let mounted = true;
@@ -129,6 +130,7 @@ export default function ProductsPage() {
 
   function handleSelect(cat) {
     setSelectedCategory(cat);
+    setCurrentPage(1);
     if (cat === "All") {
       setSearchParams({});
     } else {
@@ -137,6 +139,20 @@ export default function ProductsPage() {
   }
 
   const pageMeta = settings.productsPage || {};
+  const perPage = Number(pageMeta.perPage || 12);
+  const totalPages =
+    perPage > 0 ? Math.max(1, Math.ceil(filteredProducts.length / perPage)) : 1;
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedProducts =
+    perPage > 0
+      ? filteredProducts.slice((safePage - 1) * perPage, safePage * perPage)
+      : filteredProducts;
+
+  function goToPage(pageNum) {
+    const clamped = Math.max(1, Math.min(totalPages, pageNum));
+    setCurrentPage(clamped);
+    window.scrollTo({ top: 180, behavior: "smooth" });
+  }
 
   return (
     <>
@@ -189,7 +205,10 @@ export default function ProductsPage() {
                     className="products-toolbar-select"
                     aria-label="Filter by availability"
                     value={availabilityFilter}
-                    onChange={(e) => setAvailabilityFilter(e.target.value)}
+                    onChange={(e) => {
+                      setAvailabilityFilter(e.target.value);
+                      setCurrentPage(1);
+                    }}
                   >
                     <option value="all">Availability</option>
                     <option value="in_stock">In Stock</option>
@@ -199,7 +218,10 @@ export default function ProductsPage() {
                     className="products-toolbar-select"
                     aria-label="Filter by price"
                     value={priceFilter}
-                    onChange={(e) => setPriceFilter(e.target.value)}
+                    onChange={(e) => {
+                      setPriceFilter(e.target.value);
+                      setCurrentPage(1);
+                    }}
                   >
                     <option value="all">Price</option>
                     <option value="under_500">Under ₹500</option>
@@ -213,6 +235,7 @@ export default function ProductsPage() {
                       onClick={() => {
                         setAvailabilityFilter("all");
                         setPriceFilter("all");
+                        setCurrentPage(1);
                       }}
                     >
                       Clear
@@ -228,7 +251,10 @@ export default function ProductsPage() {
                     id="products-sort"
                     className="products-toolbar-select"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
+                    onChange={(e) => {
+                      setSortBy(e.target.value);
+                      setCurrentPage(1);
+                    }}
                   >
                     <option value="featured">Featured</option>
                     <option value="az">Alphabetically, A-Z</option>
@@ -263,11 +289,49 @@ export default function ProductsPage() {
               </button>
             </div>
           ) : (
-            <div className="products-grid">
-              {filteredProducts.map((product) => (
-                <ProductCard key={product.slug} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="products-grid">
+                {paginatedProducts.map((product) => (
+                  <ProductCard key={product.slug} product={product} />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <nav className="products-pagination" aria-label="Products pagination">
+                  {safePage > 1 && (
+                    <button
+                      type="button"
+                      className="pagination-btn"
+                      onClick={() => goToPage(safePage - 1)}
+                      aria-label="Previous page"
+                    >
+                      ‹
+                    </button>
+                  )}
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      className={`pagination-btn${pageNum === safePage ? " active" : ""}`}
+                      onClick={() => goToPage(pageNum)}
+                      aria-current={pageNum === safePage ? "page" : undefined}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
+                  {safePage < totalPages && (
+                    <button
+                      type="button"
+                      className="pagination-btn"
+                      onClick={() => goToPage(safePage + 1)}
+                      aria-label="Next page"
+                    >
+                      ›
+                    </button>
+                  )}
+                </nav>
+              )}
+            </>
           )}
         </div>
       </section>

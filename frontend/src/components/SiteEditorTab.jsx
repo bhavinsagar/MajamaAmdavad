@@ -2318,19 +2318,38 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             }
           />
         </div>
-        <div className="field">
-          <label htmlFor="se-pp-catstyle">Category Pills Style (Shop Page)</label>
-          <select
-            id="se-pp-catstyle"
-            className="select"
-            value={draft.productsPage?.categoryBarStyle || "scroll"}
-            onChange={(e) =>
-              updateSection("productsPage", { categoryBarStyle: e.target.value })
-            }
-          >
-            <option value="scroll">Horizontal Scroll (1 Clean Row)</option>
-            <option value="wrap">Multi-Row Wrap (All Visible)</option>
-          </select>
+        <div className="form-grid-2">
+          <div className="field">
+            <label htmlFor="se-pp-catstyle">Category Pills Style (Shop Page)</label>
+            <select
+              id="se-pp-catstyle"
+              className="select"
+              value={draft.productsPage?.categoryBarStyle || "scroll"}
+              onChange={(e) =>
+                updateSection("productsPage", { categoryBarStyle: e.target.value })
+              }
+            >
+              <option value="scroll">Horizontal Scroll (1 Clean Row)</option>
+              <option value="wrap">Multi-Row Wrap (All Visible)</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="se-pp-perpage">Products Per Page (Pagination)</label>
+            <select
+              id="se-pp-perpage"
+              className="select"
+              value={String(draft.productsPage?.perPage ?? 12)}
+              onChange={(e) =>
+                updateSection("productsPage", { perPage: Number(e.target.value) })
+              }
+            >
+              <option value="8">8 Products / Page</option>
+              <option value="12">12 Products / Page</option>
+              <option value="16">16 Products / Page</option>
+              <option value="24">24 Products / Page</option>
+              <option value="0">Show All (No Pagination)</option>
+            </select>
+          </div>
         </div>
       </SectionCard>
 
