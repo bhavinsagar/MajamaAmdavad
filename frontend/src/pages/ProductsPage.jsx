@@ -159,7 +159,7 @@ export default function ProductsPage() {
           {!loading && !error && products.length > 0 && (
             <>
               <div
-                className="category-pills-bar"
+                className={`category-pills-bar${(pageMeta.categoryBarStyle || "scroll") === "scroll" ? " scroll-row" : ""}`}
                 role="tablist"
                 aria-label="Filter products by category"
               >

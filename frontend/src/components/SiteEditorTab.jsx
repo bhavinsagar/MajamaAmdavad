@@ -2318,6 +2318,20 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             }
           />
         </div>
+        <div className="field">
+          <label htmlFor="se-pp-catstyle">Category Pills Style (Shop Page)</label>
+          <select
+            id="se-pp-catstyle"
+            className="select"
+            value={draft.productsPage?.categoryBarStyle || "scroll"}
+            onChange={(e) =>
+              updateSection("productsPage", { categoryBarStyle: e.target.value })
+            }
+          >
+            <option value="scroll">Horizontal Scroll (1 Clean Row)</option>
+            <option value="wrap">Multi-Row Wrap (All Visible)</option>
+          </select>
+        </div>
       </SectionCard>
 
       {/* Product Detail Page Default Headings */}
