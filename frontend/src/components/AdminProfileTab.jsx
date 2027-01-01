@@ -46,21 +46,19 @@ export default function AdminProfileTab({ token, onNotice }) {
   const [privacyDraft, setPrivacyDraft] = useState(() => ({
     title: siteSettings.privacyPage?.title || "Privacy Policy",
     subtitle: siteSettings.privacyPage?.subtitle || "Last Updated: December 26, 2026",
-    sections:
-      Array.isArray(siteSettings.privacyPage?.sections) &&
-      siteSettings.privacyPage.sections.length > 0
-        ? siteSettings.privacyPage.sections
-        : DEFAULT_PRIVACY_SECTIONS,
+    sections: Array.isArray(siteSettings.privacyPage?.sections)
+      ? siteSettings.privacyPage.sections
+      : DEFAULT_PRIVACY_SECTIONS,
   }));
   const [termsDraft, setTermsDraft] = useState(() => ({
     title: siteSettings.termsPage?.title || "Terms & Conditions",
     subtitle: siteSettings.termsPage?.subtitle || "Last Updated: December 26, 2026",
-    sections:
-      Array.isArray(siteSettings.termsPage?.sections) &&
-      siteSettings.termsPage.sections.length > 0
-        ? siteSettings.termsPage.sections
-        : DEFAULT_TERMS_SECTIONS,
+    sections: Array.isArray(siteSettings.termsPage?.sections)
+      ? siteSettings.termsPage.sections
+      : DEFAULT_TERMS_SECTIONS,
   }));
+  const [pageSaveStatus, setPageSaveStatus] = useState("");
+  const [pageSaveError, setPageSaveError] = useState("");
   const [brandOtpError, setBrandOtpError] = useState("");
 
   const brandOrLogoChanged =
@@ -842,17 +840,30 @@ export default function AdminProfileTab({ token, onNotice }) {
             />
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          {pageSaveError && <div className="form-error">{pageSaveError}</div>}
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            {pageSaveStatus && (
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#15803d" }}>
+                ✓ {pageSaveStatus}
+              </span>
+            )}
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => {
-                saveSiteSettings({
-                  ...siteSettings,
-                  aboutPage: aboutDraft,
-                  contactPage: contactDraft,
-                });
-                onNotice?.("About & Contact page details saved!");
+                setPageSaveError("");
+                setPageSaveStatus("");
+                try {
+                  saveSiteSettings({
+                    ...siteSettings,
+                    aboutPage: aboutDraft,
+                    contactPage: contactDraft,
+                  });
+                  setPageSaveStatus("About & Contact saved!");
+                  onNotice?.("About & Contact page details saved!");
+                } catch (err) {
+                  setPageSaveError(err.message || "Could not save About & Contact.");
+                }
               }}
             >
               Save About &amp; Contact ✓
@@ -1073,17 +1084,30 @@ export default function AdminProfileTab({ token, onNotice }) {
             + Add Terms Section
           </button>
 
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          {pageSaveError && <div className="form-error">{pageSaveError}</div>}
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            {pageSaveStatus && (
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#15803d" }}>
+                ✓ {pageSaveStatus}
+              </span>
+            )}
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => {
-                saveSiteSettings({
-                  ...siteSettings,
-                  privacyPage: privacyDraft,
-                  termsPage: termsDraft,
-                });
-                onNotice?.("Privacy Policy & Terms of Service saved!");
+                setPageSaveError("");
+                setPageSaveStatus("");
+                try {
+                  saveSiteSettings({
+                    ...siteSettings,
+                    privacyPage: privacyDraft,
+                    termsPage: termsDraft,
+                  });
+                  setPageSaveStatus("Privacy Policy & Terms saved!");
+                  onNotice?.("Privacy Policy & Terms of Service saved!");
+                } catch (err) {
+                  setPageSaveError(err.message || "Could not save Privacy & Terms.");
+                }
               }}
             >
               Save Privacy &amp; Terms ✓

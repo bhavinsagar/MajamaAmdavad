@@ -32,10 +32,9 @@ export const DEFAULT_TERMS_SECTIONS = [
 export default function TermsPage() {
   const settings = useSiteSettings();
   const tp = settings.termsPage || {};
-  const sections =
-    Array.isArray(tp.sections) && tp.sections.length > 0
-      ? tp.sections
-      : DEFAULT_TERMS_SECTIONS;
+  const sections = Array.isArray(tp.sections)
+    ? tp.sections
+    : DEFAULT_TERMS_SECTIONS;
 
   return (
     <>

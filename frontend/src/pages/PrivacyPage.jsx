@@ -36,10 +36,9 @@ export const DEFAULT_PRIVACY_SECTIONS = [
 export default function PrivacyPage() {
   const settings = useSiteSettings();
   const pp = settings.privacyPage || {};
-  const sections =
-    Array.isArray(pp.sections) && pp.sections.length > 0
-      ? pp.sections
-      : DEFAULT_PRIVACY_SECTIONS;
+  const sections = Array.isArray(pp.sections)
+    ? pp.sections
+    : DEFAULT_PRIVACY_SECTIONS;
 
   return (
     <>
