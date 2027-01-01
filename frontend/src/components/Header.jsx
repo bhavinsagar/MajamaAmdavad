@@ -246,12 +246,6 @@ export default function Header() {
             >
               Track Order
             </Link>
-            <Link
-              to="/cart"
-              className={pathname.startsWith("/cart") ? "active" : ""}
-            >
-              My Cart ({totals.itemCount})
-            </Link>
           </nav>
         )}
       </header>
