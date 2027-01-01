@@ -736,7 +736,31 @@ export default function AdminProfileTab({ token, onNotice }) {
         </p>
 
         <div style={{ display: "grid", gap: 14 }}>
-          <strong style={{ fontSize: 13.5, color: "#800020" }}>1. About Page</strong>
+          <strong style={{ fontSize: 13.5, color: "#800020" }}>1. About Page (Full Editor)</strong>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {[
+              { key: "showHero", label: "Header" },
+              { key: "showStory", label: "Story & Quote" },
+              { key: "showMission", label: "Mission Banner" },
+              { key: "showValues", label: "Our Values" },
+              { key: "showFounder", label: "Meet Story & Stats" },
+              { key: "showCta", label: "Bottom CTA" },
+            ].map((item) => {
+              const on = aboutDraft[item.key] !== false;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className={`btn btn-sm ${on ? "btn-primary" : "btn-outline"}`}
+                  onClick={() =>
+                    setAboutDraft((p) => ({ ...p, [item.key]: !on }))
+                  }
+                >
+                  {item.label}: {on ? "Visible ✓" : "Hidden"}
+                </button>
+              );
+            })}
+          </div>
           <div className="form-grid-2">
             <div className="field">
               <label>About Eyebrow</label>
@@ -777,12 +801,213 @@ export default function AdminProfileTab({ token, onNotice }) {
               />
             </div>
             <div className="field">
-              <label>Mission Copy</label>
+              <label>Story Paragraph 2</label>
               <textarea
                 className="textarea"
                 rows={3}
-                value={aboutDraft.missionCopy || ""}
-                onChange={(e) => setAboutDraft((p) => ({ ...p, missionCopy: e.target.value }))}
+                value={aboutDraft.storyP2 || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, storyP2: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Promise Quote</label>
+              <input
+                className="input"
+                placeholder="“A few products that actually work — that's all you need.”"
+                value={aboutDraft.quote || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, quote: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Quote Footer Label</label>
+              <input
+                className="input"
+                placeholder="The Majama Amdavad Promise"
+                value={aboutDraft.quoteAuthor || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, quoteAuthor: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Mission Eyebrow</label>
+              <input
+                className="input"
+                placeholder="Our Mission"
+                value={aboutDraft.missionEyebrow || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, missionEyebrow: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Mission Heading</label>
+              <input
+                className="input"
+                placeholder="Quality That Keeps Its Word"
+                value={aboutDraft.missionTitle || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, missionTitle: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label>Mission Copy</label>
+            <textarea
+              className="textarea"
+              rows={2}
+              value={aboutDraft.missionCopy || ""}
+              onChange={(e) => setAboutDraft((p) => ({ ...p, missionCopy: e.target.value }))}
+            />
+          </div>
+          <div className="form-grid-3">
+            <div className="field">
+              <label>Values Heading</label>
+              <input
+                className="input"
+                placeholder="Our Values"
+                value={aboutDraft.valuesTitle || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, valuesTitle: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Meet Story Heading</label>
+              <input
+                className="input"
+                placeholder="Meet Majama Amdavad"
+                value={aboutDraft.founderTitle || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, founderTitle: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Location Badge</label>
+              <input
+                className="input"
+                placeholder="Ahmedabad, Gujarat"
+                value={aboutDraft.founderLocation || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, founderLocation: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label>Meet Story Photo (Optional Upload or URL)</label>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <input
+                className="input"
+                style={{ flex: 1, minWidth: 200 }}
+                placeholder="/about/founder.jpg or https://..."
+                value={
+                  (aboutDraft.founderImage || "").startsWith("data:image/")
+                    ? "Uploaded Photo (Ready ✓)"
+                    : aboutDraft.founderImage || ""
+                }
+                readOnly={(aboutDraft.founderImage || "").startsWith("data:image/")}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, founderImage: e.target.value }))}
+              />
+              <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
+                Upload Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    try {
+                      const dataUrl = await compressLogoFile(file, 720);
+                      setAboutDraft((p) => ({ ...p, founderImage: dataUrl }));
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                />
+              </label>
+              {aboutDraft.founderImage && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setAboutDraft((p) => ({ ...p, founderImage: "" }))}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Meet Story Paragraph 1</label>
+              <textarea
+                className="textarea"
+                rows={2}
+                value={aboutDraft.founderP1 || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, founderP1: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Meet Story Paragraph 2</label>
+              <textarea
+                className="textarea"
+                rows={2}
+                value={aboutDraft.founderP2 || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, founderP2: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-grid-3">
+            <div className="field">
+              <label>Stat 1 (e.g. Started / In Ahmedabad)</label>
+              <input
+                className="input"
+                placeholder="In Ahmedabad"
+                value={aboutDraft.stat1Value || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, stat1Value: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Stat 2 (e.g. Based In / Gujarat, India)</label>
+              <input
+                className="input"
+                placeholder="Gujarat, India"
+                value={aboutDraft.stat2Value || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, stat2Value: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Stat 3 (e.g. Approach / Simple)</label>
+              <input
+                className="input"
+                placeholder="Simple and honest"
+                value={aboutDraft.stat3Value || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, stat3Value: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-grid-3">
+            <div className="field">
+              <label>Bottom CTA Heading</label>
+              <input
+                className="input"
+                placeholder="Ready to Shop Quality Essentials?"
+                value={aboutDraft.ctaTitle || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, ctaTitle: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Bottom CTA Subtitle</label>
+              <input
+                className="input"
+                placeholder="Discover curated products..."
+                value={aboutDraft.ctaSubtitle || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, ctaSubtitle: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Bottom CTA Button Text</label>
+              <input
+                className="input"
+                placeholder="Explore Our Products →"
+                value={aboutDraft.ctaBtnText || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, ctaBtnText: e.target.value }))}
               />
             </div>
           </div>
