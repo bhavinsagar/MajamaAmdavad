@@ -353,6 +353,56 @@ export const DEFAULT_SITE_SETTINGS = {
     showMadeInIndia: false,
     madeInIndiaText: "",
   },
+
+  aboutPage: {
+    eyebrow: "About Majama Amdavad",
+    title: "More Than Products. It's a Promise.",
+    subtitle: "Simple, honest, everyday essentials made for real homes and real routines.",
+    storyP1: "",
+    storyP2: "",
+    quote: "",
+    quoteAuthor: "",
+    missionEyebrow: "Our Mission",
+    missionTitle: "Quality That Keeps Its Word",
+    missionCopy: "",
+    founderTitle: "Meet Majama Amdavad",
+    founderSubtitle: "",
+  },
+
+  contactPage: {
+    showHero: true,
+    showForm: true,
+    showInfo: true,
+    showSocial: true,
+    showBulkBox: true,
+    eyebrow: "Contact",
+    title: "Get In Touch",
+    subtitle:
+      "Product questions, order support, or bulk inquiries — send us a message and we'll help you next.",
+    email: "",
+    phone: "",
+    address: "",
+    hours: "Mon–Sat, 10:00 AM – 6:00 PM IST",
+    formEyebrow: "General Inquiry",
+    formTitle: "How can we help?",
+    formSubtitle: "Questions about products, orders, or bulk inquiries.",
+    bulkEyebrow: "Bulk Orders",
+    bulkText: "",
+  },
+
+  privacyPage: {
+    eyebrow: "Legal",
+    title: "Privacy Policy",
+    subtitle: "Last Updated: December 26, 2026",
+    sections: null,
+  },
+
+  termsPage: {
+    eyebrow: "Legal",
+    title: "Terms & Conditions",
+    subtitle: "Last Updated: December 26, 2026",
+    sections: null,
+  },
 };
 
 export function mergeSiteSettings(saved) {
@@ -380,6 +430,12 @@ export function mergeSiteSettings(saved) {
       }
     } else {
       merged[key] = savedVal;
+    }
+  }
+
+  for (const key of Object.keys(saved)) {
+    if (merged[key] === undefined && saved[key] !== undefined) {
+      merged[key] = saved[key];
     }
   }
   return merged;
