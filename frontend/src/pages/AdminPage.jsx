@@ -221,6 +221,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [adminCatScroll, setAdminCatScroll] = useState(true);
+  const [adminCatUiMode, setAdminCatUiMode] = useState("pills"); // "pills" | "dropdown"
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -3964,16 +3965,31 @@ export default function AdminPage() {
                   <h2 className="panel-title" style={{ marginBottom: 0 }}>
                     Categories ({categories.length})
                   </h2>
-                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       className="btn btn-sm btn-outline"
                       style={{ padding: "5px 10px", fontSize: 11 }}
-                      onClick={() => setAdminCatScroll((prev) => !prev)}
-                      title="Switch between 1-row horizontal scroll and multi-row wrap"
+                      onClick={() =>
+                        setAdminCatUiMode((prev) =>
+                          prev === "pills" ? "dropdown" : "pills",
+                        )
+                      }
+                      title="Switch Existing Products filter between Pills and Dropdown"
                     >
-                      {adminCatScroll ? "↔ Scroll" : "⊞ Wrap"}
+                      {adminCatUiMode === "pills" ? "▾ Dropdown" : "☷ Pills"}
                     </button>
+                    {adminCatUiMode === "pills" && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline"
+                        style={{ padding: "5px 10px", fontSize: 11 }}
+                        onClick={() => setAdminCatScroll((prev) => !prev)}
+                        title="Switch between 1-row horizontal scroll and multi-row wrap"
+                      >
+                        {adminCatScroll ? "↔ Scroll" : "⊞ Wrap"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={`btn btn-sm ${categoriesUnlocked ? "btn-primary" : "btn-outline"}`}
@@ -4176,31 +4192,55 @@ export default function AdminPage() {
                   />
                 </div>
 
-                <div
-                  className={`category-pills-bar${adminCatScroll ? " scroll-row" : ""}`}
-                  style={{ marginBottom: 14 }}
-                >
-                  {["All", ...categories, "Uncategorized"].map((cat) => {
-                    const count =
-                      cat === "All"
-                        ? products.length
-                        : cat === "Uncategorized"
-                          ? products.filter((p) => !productCategories[p.slug]).length
-                          : products.filter((p) => productCategories[p.slug] === cat).length;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        className={`category-pill${adminCategoryFilter === cat ? " active" : ""}`}
-                        style={{ padding: "6px 12px", fontSize: 12 }}
-                        onClick={() => setAdminCategoryFilter(cat)}
-                      >
-                        <span>{cat}</span>
-                        <span className="category-pill-count">{count}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {adminCatUiMode === "dropdown" ? (
+                  <div style={{ marginBottom: 14 }}>
+                    <select
+                      className="select"
+                      value={adminCategoryFilter}
+                      onChange={(e) => setAdminCategoryFilter(e.target.value)}
+                    >
+                      {["All", ...categories, "Uncategorized"].map((cat) => {
+                        const count =
+                          cat === "All"
+                            ? products.length
+                            : cat === "Uncategorized"
+                              ? products.filter((p) => !productCategories[p.slug]).length
+                              : products.filter((p) => productCategories[p.slug] === cat).length;
+                        return (
+                          <option key={cat} value={cat}>
+                            {cat === "All" ? `All Categories (${count})` : `${cat} (${count})`}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                ) : (
+                  <div
+                    className={`category-pills-bar${adminCatScroll ? " scroll-row" : ""}`}
+                    style={{ marginBottom: 14 }}
+                  >
+                    {["All", ...categories, "Uncategorized"].map((cat) => {
+                      const count =
+                        cat === "All"
+                          ? products.length
+                          : cat === "Uncategorized"
+                            ? products.filter((p) => !productCategories[p.slug]).length
+                            : products.filter((p) => productCategories[p.slug] === cat).length;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          className={`category-pill${adminCategoryFilter === cat ? " active" : ""}`}
+                          style={{ padding: "6px 12px", fontSize: 12 }}
+                          onClick={() => setAdminCategoryFilter(cat)}
+                        >
+                          <span>{cat}</span>
+                          <span className="category-pill-count">{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                   {(() => {
