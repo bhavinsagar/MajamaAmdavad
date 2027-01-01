@@ -232,11 +232,29 @@ export default function Header() {
         {menuOpen && (
           <nav className="mobile-menu" aria-label="Mobile navigation">
             {navLinks.map((link) => (
-              <Link key={link.to} to={link.to}>
-                {link.label}
+              <Link
+                key={link.to}
+                to={link.to}
+                className={isActive(link.to) ? "active" : ""}
+              >
+                <span>{link.label}</span>
+                <span className="mobile-menu-arrow" aria-hidden="true">›</span>
               </Link>
             ))}
-            <Link to="/cart">My Cart ({totals.itemCount})</Link>
+            <Link
+              to="/orders"
+              className={pathname.startsWith("/orders") ? "active" : ""}
+            >
+              <span>Track Order</span>
+              <span className="mobile-menu-arrow" aria-hidden="true">›</span>
+            </Link>
+            <Link
+              to="/cart"
+              className={`mobile-menu-cart${pathname.startsWith("/cart") ? " active" : ""}`}
+            >
+              <span>My Cart</span>
+              <span className="mobile-menu-badge">{totals.itemCount}</span>
+            </Link>
           </nav>
         )}
       </header>
