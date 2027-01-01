@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { CycleIcon, HeartIcon, LeafIcon, TargetIcon } from "../components/Icons.jsx";
+import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
 const values = [
   {
@@ -29,14 +30,20 @@ const values = [
 ];
 
 export default function AboutPage() {
+  const settings = useSiteSettings();
+  const ap = settings.aboutPage || {};
+
   return (
     <>
       <section className="page-hero">
         <div className="container">
-          <p className="eyebrow">About Majama Amdavad</p>
-          <h1 className="page-title">More Than Products. It&apos;s a Promise.</h1>
+          <p className="eyebrow">{ap.eyebrow || "About Majama Amdavad"}</p>
+          <h1 className="page-title">
+            {ap.title || "More Than Products. It's a Promise."}
+          </h1>
           <p className="page-subtitle">
-            Simple, honest, everyday essentials made for real homes and real routines.
+            {ap.subtitle ||
+              "Simple, honest, everyday essentials made for real homes and real routines."}
           </p>
         </div>
       </section>
@@ -45,19 +52,21 @@ export default function AboutPage() {
         <div className="container about-story-grid">
           <div style={{ display: "flex", flexDirection: "column", gap: 18, fontSize: 18, lineHeight: 1.7 }}>
             <p>
-              Majama Amdavad started with one goal: make everyday essentials simple, honest, and
-              reliable. Every product we offer goes through careful quality checks before it reaches you.
+              {ap.storyP1 ||
+                "Majama Amdavad started with one goal: make everyday essentials simple, honest, and reliable. Every product we offer goes through careful quality checks before it reaches you."}
             </p>
             <p>
-              We believe great value doesn&apos;t need complication — just products that actually work.
+              {ap.storyP2 ||
+                "We believe great value doesn't need complication — just products that actually work."}
             </p>
           </div>
           <blockquote className="promise-quote">
             <p>
-              “A few products that actually work — that&apos;s all you need.”
+              {ap.quote ||
+                "“A few products that actually work — that's all you need.”"}
             </p>
             <footer className="eyebrow" style={{ marginTop: 18 }}>
-              The Majama Amdavad Promise
+              {ap.quoteAuthor || "The Majama Amdavad Promise"}
             </footer>
           </blockquote>
         </div>
@@ -66,12 +75,14 @@ export default function AboutPage() {
       <section className="section section-dark">
         <div className="container split-grid">
           <div>
-            <p className="eyebrow">Our Mission</p>
-            <h2 className="section-title">Skincare That Keeps Its Word</h2>
+            <p className="eyebrow">{ap.missionEyebrow || "Our Mission"}</p>
+            <h2 className="section-title">
+              {ap.missionTitle || "Quality That Keeps Its Word"}
+            </h2>
           </div>
           <p className="story-copy">
-            To make effective, honest skincare accessible to everyone. No fluff, no
-            fillers, just products that do what they promise.
+            {ap.missionCopy ||
+              "To make effective, honest everyday products accessible to everyone. No fluff, no fillers, just products that do what they promise."}
           </p>
         </div>
       </section>
@@ -113,9 +124,10 @@ export default function AboutPage() {
 
           <div>
             <p className="eyebrow">Our Story</p>
-            <h2 className="section-title">Meet Majama Amdavad</h2>
+            <h2 className="section-title">{ap.founderTitle || "Meet Majama Amdavad"}</h2>
             <p className="page-subtitle">
-              The vision behind Majama Amdavad: honest quality, everyday essentials, and service people can trust.
+              {ap.founderSubtitle ||
+                "The vision behind Majama Amdavad: honest quality, everyday essentials, and service people can trust."}
             </p>
             <div style={{ marginTop: 28, display: "flex", flexDirection: "column", gap: 14, lineHeight: 1.75, color: "var(--ink-soft)" }}>
               <p>

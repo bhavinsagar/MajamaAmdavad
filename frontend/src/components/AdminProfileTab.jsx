@@ -38,6 +38,8 @@ export default function AdminProfileTab({ token, onNotice }) {
   const [brandOtpToken, setBrandOtpToken] = useState("");
   const [brandOtpBusy, setBrandOtpBusy] = useState(false);
   const [brandOtpMsg, setBrandOtpMsg] = useState("");
+  const [aboutDraft, setAboutDraft] = useState(() => siteSettings.aboutPage || {});
+  const [contactDraft, setContactDraft] = useState(() => siteSettings.contactPage || {});
   const [brandOtpError, setBrandOtpError] = useState("");
 
   const brandOrLogoChanged =
@@ -664,6 +666,159 @@ export default function AdminProfileTab({ token, onNotice }) {
               {brandOtpError && <div className="form-error">{brandOtpError}</div>}
             </div>
           )}
+        </div>
+      </div>
+
+      {/* About & Contact Page Editor */}
+      <div
+        className="admin-panel-card"
+        style={{
+          background: "#FFFFFF",
+          borderRadius: 16,
+          border: "1px solid #e2e8f0",
+          borderTop: "5px solid #800020",
+          padding: 24,
+          boxShadow: "0 6px 20px rgba(20, 45, 78, 0.06)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#142D4E" }}>
+            About &amp; Contact Pages Editor
+          </h2>
+          <div style={{ display: "flex", gap: 8 }}>
+            <a href="/about" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+              About ↗
+            </a>
+            <a href="/contact" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
+              Contact ↗
+            </a>
+          </div>
+        </div>
+        <p className="muted" style={{ margin: "0 0 18px", fontSize: 13 }}>
+          Edit your website&apos;s About Us story, Mission, and Contact page details directly from Profile.
+        </p>
+
+        <div style={{ display: "grid", gap: 14 }}>
+          <strong style={{ fontSize: 13.5, color: "#800020" }}>1. About Page</strong>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>About Eyebrow</label>
+              <input
+                className="input"
+                placeholder="About Majama Amdavad"
+                value={aboutDraft.eyebrow || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, eyebrow: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>About Main Heading</label>
+              <input
+                className="input"
+                placeholder="More Than Products. It's a Promise."
+                value={aboutDraft.title || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, title: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label>About Subtitle</label>
+            <input
+              className="input"
+              placeholder="Simple, honest, everyday essentials made for real homes and real routines."
+              value={aboutDraft.subtitle || ""}
+              onChange={(e) => setAboutDraft((p) => ({ ...p, subtitle: e.target.value }))}
+            />
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Story Paragraph 1</label>
+              <textarea
+                className="textarea"
+                rows={3}
+                value={aboutDraft.storyP1 || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, storyP1: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Mission Copy</label>
+              <textarea
+                className="textarea"
+                rows={3}
+                value={aboutDraft.missionCopy || ""}
+                onChange={(e) => setAboutDraft((p) => ({ ...p, missionCopy: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <hr style={{ border: "none", borderTop: "1px solid #e5ebf3", margin: "6px 0" }} />
+
+          <strong style={{ fontSize: 13.5, color: "#800020" }}>2. Contact Page</strong>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Contact Heading</label>
+              <input
+                className="input"
+                placeholder="Get In Touch"
+                value={contactDraft.title || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, title: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Support Hours</label>
+              <input
+                className="input"
+                placeholder="Mon–Sat, 10:00 AM – 6:00 PM IST"
+                value={contactDraft.hours || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, hours: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="field">
+              <label>Contact Email</label>
+              <input
+                className="input"
+                placeholder="support@majamaamdavad.in"
+                value={contactDraft.email || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, email: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label>Contact Phone / WhatsApp</label>
+              <input
+                className="input"
+                placeholder="+91 7984020623"
+                value={contactDraft.phone || ""}
+                onChange={(e) => setContactDraft((p) => ({ ...p, phone: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="field">
+            <label>Contact Subtitle</label>
+            <input
+              className="input"
+              placeholder="Product questions, order support, or bulk inquiries..."
+              value={contactDraft.subtitle || ""}
+              onChange={(e) => setContactDraft((p) => ({ ...p, subtitle: e.target.value }))}
+            />
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                saveSiteSettings({
+                  ...siteSettings,
+                  aboutPage: aboutDraft,
+                  contactPage: contactDraft,
+                });
+                onNotice?.("About & Contact page details saved!");
+              }}
+            >
+              Save About &amp; Contact ✓
+            </button>
+          </div>
         </div>
       </div>
     </div>
