@@ -1,3 +1,30 @@
+export function HeroSkeleton() {
+  return (
+    <section
+      className="hero-slider"
+      style={{
+        minHeight: 460,
+        background: "linear-gradient(112deg, #0e2038 0%, #142D4E 60%, #1d3f6e 100%)",
+        padding: "calc(var(--top-offset) + 44px) 0 56px",
+      }}
+      aria-hidden="true"
+    >
+      <div className="container hero-grid">
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="skeleton-line" style={{ width: "42%", height: 14, opacity: 0.25 }} />
+          <div className="skeleton-line" style={{ width: "85%", height: 42, opacity: 0.25 }} />
+          <div className="skeleton-line" style={{ width: "70%", height: 18, opacity: 0.2 }} />
+          <div style={{ display: "flex", gap: 12, marginTop: 10 }}>
+            <div className="skeleton-line" style={{ width: 130, height: 44, borderRadius: 999, opacity: 0.25 }} />
+            <div className="skeleton-line" style={{ width: 150, height: 44, borderRadius: 999, opacity: 0.2 }} />
+          </div>
+        </div>
+        <div className="skeleton-box" style={{ aspectRatio: "1 / 1", maxWidth: 420, width: "100%", margin: "0 auto", borderRadius: 16, opacity: 0.18 }} />
+      </div>
+    </section>
+  );
+}
+
 export function ProductGridSkeleton({ count = 4 }) {
   return (
     <div className="products-grid" aria-busy="true" aria-label="Loading products">

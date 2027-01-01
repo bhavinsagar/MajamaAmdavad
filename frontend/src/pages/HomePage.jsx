@@ -7,7 +7,7 @@ import { resolveTrustIconComponent, SparkleIcon } from "../components/Icons.jsx"
 import NewArrivalVideoReels from "../components/NewArrivalVideoReels.jsx";
 import ProductCard from "../components/ProductCard.jsx";
 import ReviewsCarousel from "../components/ReviewsCarousel.jsx";
-import { ProductGridSkeleton, SpotlightSkeleton } from "../components/Skeletons.jsx";
+import { HeroSkeleton, ProductGridSkeleton, SpotlightSkeleton } from "../components/Skeletons.jsx";
 import { useSiteSettings } from "../hooks/useSiteSettings.js";
 
 function pickSpotlightProducts(products, cfg) {
@@ -119,7 +119,11 @@ export default function HomePage() {
 
   return (
     <>
-      <HeroSlider products={products} reviews={displayReviews} />
+      {loading && products.length === 0 ? (
+        <HeroSkeleton />
+      ) : (
+        <HeroSlider products={products} reviews={displayReviews} />
+      )}
 
       {settings.trustBar?.enabled && trustItems.length > 0 && (
         <section className="trust-bar-section border-bottom">
@@ -418,10 +422,14 @@ export default function HomePage() {
                   </div>
                 </div>
               )}
-              <NewArrivalVideoReels
-                reels={settings.bottomVideos.reels}
-                products={products}
-              />
+              {loading ? (
+                <ProductGridSkeleton count={4} />
+              ) : (
+                <NewArrivalVideoReels
+                  reels={settings.bottomVideos.reels}
+                  products={products}
+                />
+              )}
             </div>
           </section>
         )}
