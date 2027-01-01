@@ -3761,19 +3761,20 @@ body.admin-app-mode .form-error {
 .editor-nav-btn {
   text-align: left;
   padding: 12px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: 10px;
+  border: 1px solid #d9e2ec;
   background: #FFFFFF;
   color: #142D4E;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  box-shadow: 0 2px 6px rgba(20, 45, 78, 0.04);
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .editor-nav-btn strong {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
 }
 
@@ -3784,40 +3785,54 @@ body.admin-app-mode .form-error {
 
 .editor-nav-btn:hover {
   border-color: #142D4E;
-  background: #eef2f7;
+  background: #f4f7fb;
 }
 
 .editor-nav-btn.active {
   background: #142D4E;
   border-color: #142D4E;
   color: #FFFFFF;
+  box-shadow: inset 4px 0 0 #800020, 0 4px 12px rgba(20, 45, 78, 0.16);
 }
 
 .editor-nav-btn.active span {
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .editor-content-col {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
   min-width: 0;
+}
+
+.admin-app-main .panel {
+  border-radius: 14px;
+  border-color: #d9e2ec;
+  box-shadow: 0 4px 16px rgba(20, 45, 78, 0.05);
 }
 
 @media (max-width: 860px) {
   .editor-split-layout {
     grid-template-columns: 1fr;
+    gap: 14px;
   }
 
   .editor-sidebar {
     position: static;
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
     padding-bottom: 4px;
   }
 
+  .editor-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
   .editor-nav-btn {
-    min-width: 155px;
+    min-width: 145px;
+    padding: 9px 12px;
     flex-shrink: 0;
   }
 }
