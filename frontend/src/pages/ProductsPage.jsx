@@ -101,16 +101,19 @@ export default function ProductsPage() {
 
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
-          <p className="eyebrow">{pageMeta.eyebrow || "Shop"}</p>
-          <h1 className="page-title">{pageMeta.title || "Our Products"}</h1>
-          <p className="page-subtitle">
-            {pageMeta.subtitle ||
-              "Simple, effective essentials for your everyday routine — browse by category."}
-          </p>
-        </div>
-      </section>
+      {pageMeta.enabled !== false && (
+        <section className="page-hero">
+          <div className="container">
+            {pageMeta.eyebrow?.trim() && (
+              <p className="eyebrow">{pageMeta.eyebrow}</p>
+            )}
+            <h1 className="page-title">{pageMeta.title || "Our Products"}</h1>
+            {pageMeta.subtitle?.trim() && (
+              <p className="page-subtitle">{pageMeta.subtitle}</p>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="section">
         <div className="container">

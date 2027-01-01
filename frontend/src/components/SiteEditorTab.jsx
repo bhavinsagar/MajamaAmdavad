@@ -2269,6 +2269,57 @@ export default function SiteEditorTab({ products = [], onNotice }) {
 
       {activeGroup === "product" && (
         <>
+      {/* Shop / Products List Page Header */}
+      <SectionCard
+        title='Shop / Products Page Header ("Our Products")'
+        subtitle="Edit or hide the top heading, eyebrow, and subtitle shown on the Products page."
+        enabled={draft.productsPage?.enabled !== false}
+        onToggle={() =>
+          updateSection("productsPage", {
+            enabled: draft.productsPage?.enabled === false,
+          })
+        }
+      >
+        <div className="form-grid-2">
+          <div className="field">
+            <label htmlFor="se-pp-eyebrow">Eyebrow (Small Top Text)</label>
+            <input
+              id="se-pp-eyebrow"
+              className="input"
+              placeholder="Shop"
+              value={draft.productsPage?.eyebrow ?? ""}
+              onChange={(e) =>
+                updateSection("productsPage", { eyebrow: e.target.value })
+              }
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="se-pp-title">Page Heading</label>
+            <input
+              id="se-pp-title"
+              className="input"
+              placeholder="Our Products"
+              value={draft.productsPage?.title ?? ""}
+              onChange={(e) =>
+                updateSection("productsPage", { title: e.target.value })
+              }
+            />
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="se-pp-sub">Subtitle</label>
+          <input
+            id="se-pp-sub"
+            className="input"
+            placeholder="Simple, effective essentials for your everyday routine — browse by category."
+            value={draft.productsPage?.subtitle ?? ""}
+            onChange={(e) =>
+              updateSection("productsPage", { subtitle: e.target.value })
+            }
+          />
+        </div>
+      </SectionCard>
+
       {/* Product Detail Page Default Headings */}
       <SectionCard
         title="Product Detail Page Headings (All Products Default)"
