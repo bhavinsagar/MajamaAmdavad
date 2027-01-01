@@ -220,6 +220,7 @@ export default function AdminPage() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [adminCatScroll, setAdminCatScroll] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -3963,14 +3964,25 @@ export default function AdminPage() {
                   <h2 className="panel-title" style={{ marginBottom: 0 }}>
                     Categories ({categories.length})
                   </h2>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${categoriesUnlocked ? "btn-primary" : "btn-outline"}`}
-                    style={{ padding: "5px 10px", fontSize: 11 }}
-                    onClick={() => setCategoriesUnlocked((prev) => !prev)}
-                  >
-                    {categoriesUnlocked ? "🔓 Done (Lock)" : "🔒 Unlock Delete"}
-                  </button>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      style={{ padding: "5px 10px", fontSize: 11 }}
+                      onClick={() => setAdminCatScroll((prev) => !prev)}
+                      title="Switch between 1-row horizontal scroll and multi-row wrap"
+                    >
+                      {adminCatScroll ? "↔ Scroll" : "⊞ Wrap"}
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${categoriesUnlocked ? "btn-primary" : "btn-outline"}`}
+                      style={{ padding: "5px 10px", fontSize: 11 }}
+                      onClick={() => setCategoriesUnlocked((prev) => !prev)}
+                    >
+                      {categoriesUnlocked ? "🔓 Done (Lock)" : "🔒 Unlock Delete"}
+                    </button>
+                  </div>
                 </div>
                 <form
                   onSubmit={handleAddCategory}
@@ -3987,7 +3999,16 @@ export default function AdminPage() {
                   </button>
                 </form>
 
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 22 }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: adminCatScroll ? "nowrap" : "wrap",
+                    overflowX: adminCatScroll ? "auto" : "visible",
+                    gap: 8,
+                    marginBottom: 22,
+                    paddingBottom: adminCatScroll ? 4 : 0,
+                  }}
+                >
                   {categories.map((cat) => (
                     <span
                       key={cat}
@@ -4002,6 +4023,8 @@ export default function AdminPage() {
                         border: categoriesUnlocked ? "1px solid #fecaca" : "1px solid transparent",
                         fontSize: 12,
                         fontWeight: 600,
+                        flexShrink: 0,
+                        whiteSpace: "nowrap",
                       }}
                     >
                       {cat}
@@ -4153,7 +4176,10 @@ export default function AdminPage() {
                   />
                 </div>
 
-                <div className="category-pills-bar" style={{ marginBottom: 14 }}>
+                <div
+                  className={`category-pills-bar${adminCatScroll ? " scroll-row" : ""}`}
+                  style={{ marginBottom: 14 }}
+                >
                   {["All", ...categories, "Uncategorized"].map((cat) => {
                     const count =
                       cat === "All"
