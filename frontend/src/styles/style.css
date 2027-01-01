@@ -4281,7 +4281,7 @@ iframe {
   }
 
   .page-hero {
-    padding: 36px 0 28px;
+    padding: calc(var(--top-offset) + 24px) 0 26px;
   }
 
   .page-title {
