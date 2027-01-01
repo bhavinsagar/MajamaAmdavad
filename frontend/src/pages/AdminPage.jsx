@@ -10,7 +10,7 @@ import { AdminDashboardSkeleton } from "../components/Skeletons.jsx";
 import VisitorAnalyticsTab from "../components/VisitorAnalyticsTab.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 import { formatINR } from "../data/siteConfig.js";
-import { saveSiteSettings, useSiteSettings } from "../hooks/useSiteSettings.js";
+import { loadRemoteSiteSettings, saveSiteSettings, useSiteSettings } from "../hooks/useSiteSettings.js";
 import { brandConfirm, brandPrompt } from "../utils/brandDialog.js";
 import {
   doesPartnerMatchOrder,
@@ -219,6 +219,7 @@ export default function AdminPage() {
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -772,6 +773,23 @@ export default function AdminPage() {
       setError(err.message || "Could not upload image.");
     } finally {
       setUploadingPhotos(false);
+    }
+  }
+
+  async function handleManualRefresh() {
+    if (!token || refreshing) return;
+    setRefreshing(true);
+    setError("");
+    try {
+      window.sessionStorage.removeItem("majama_admin_orders_cache_v1");
+    } catch {
+      // ignore
+    }
+    try {
+      await Promise.all([loadData(token), loadRemoteSiteSettings()]);
+      setNotice("Refreshed latest orders, products & settings!");
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -1458,10 +1476,11 @@ export default function AdminPage() {
           <button
             type="button"
             className="admin-app-icon-btn"
-            onClick={() => loadData(token)}
-            title="Refresh"
+            disabled={refreshing}
+            onClick={handleManualRefresh}
+            title="Refresh latest orders, products & settings"
           >
-            ↻
+            {refreshing ? "↻..." : "↻"}
           </button>
           <button
             type="button"
