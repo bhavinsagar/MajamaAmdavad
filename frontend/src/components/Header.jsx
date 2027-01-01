@@ -237,23 +237,20 @@ export default function Header() {
                 to={link.to}
                 className={isActive(link.to) ? "active" : ""}
               >
-                <span>{link.label}</span>
-                <span className="mobile-menu-arrow" aria-hidden="true">›</span>
+                {link.label}
               </Link>
             ))}
             <Link
               to="/orders"
               className={pathname.startsWith("/orders") ? "active" : ""}
             >
-              <span>Track Order</span>
-              <span className="mobile-menu-arrow" aria-hidden="true">›</span>
+              Track Order
             </Link>
             <Link
               to="/cart"
-              className={`mobile-menu-cart${pathname.startsWith("/cart") ? " active" : ""}`}
+              className={pathname.startsWith("/cart") ? "active" : ""}
             >
-              <span>My Cart</span>
-              <span className="mobile-menu-badge">{totals.itemCount}</span>
+              My Cart ({totals.itemCount})
             </Link>
           </nav>
         )}

@@ -728,56 +728,31 @@ ol {
   position: relative;
   z-index: 20;
   background: #FFFFFF;
-  border-top: 1px solid rgba(20, 45, 78, 0.12);
-  border-bottom: 3px solid #800020;
-  box-shadow: 0 14px 32px rgba(20, 45, 78, 0.16);
+  border-top: 1px solid rgba(20, 45, 78, 0.1);
+  border-bottom: 1px solid rgba(20, 45, 78, 0.12);
+  box-shadow: 0 8px 20px rgba(20, 45, 78, 0.08);
   color: #142D4E;
-  padding: 10px 16px 14px;
+  padding: 8px 20px 14px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .mobile-menu a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 11px 14px;
-  border-radius: 10px;
+  padding: 11px 4px;
+  border-bottom: 1px solid rgba(20, 45, 78, 0.07);
   color: #142D4E;
-  font-size: 15.5px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
   text-decoration: none;
-  border-left: 3px solid transparent;
-  transition: background 0.15s ease;
+}
+
+.mobile-menu a:last-child {
+  border-bottom: none;
 }
 
 .mobile-menu a.active {
-  background: #eef2f7;
-  border-left-color: #800020;
+  color: #800020;
   font-weight: 700;
-}
-
-.mobile-menu-arrow {
-  color: #6b7b90;
-  font-size: 18px;
-  line-height: 1;
-}
-
-.mobile-menu-cart {
-  margin-top: 4px;
-  background: #142D4E;
-  color: #FFFFFF !important;
-  border-left: none !important;
-}
-
-.mobile-menu-badge {
-  background: #800020;
-  color: #FFFFFF;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 2px 9px;
-  border-radius: 999px;
 }
 
 /* ---------- Hero Slider (Editorial Dark Luxury Banner) ---------- */
