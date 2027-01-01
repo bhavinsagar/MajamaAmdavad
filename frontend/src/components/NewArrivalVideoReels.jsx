@@ -7,7 +7,7 @@ import { getYouTubeEmbedUrl } from "../utils/videoHelpers.js";
 /**
  * Displays up to 5 vertical video reel cards:
  * - Desktop: 5-column grid with product bar & Add to Cart
- * - Mobile: Centered snap carousel with peeking side cards & floating product thumbnail
+ * - Mobile: Infinite circular snap carousel with blurred side cards & floating product thumbnail
  * - Click any video: Opens Fullscreen Reel Viewer with Mute/Play, swipe/next, & Add to Cart
  */
 export default function NewArrivalVideoReels({ reels = [], products = [] }) {
@@ -16,14 +16,32 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
   const [activeReelIdx, setActiveReelIdx] = useState(null);
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 640px)").matches : false,
+  );
   const [centerIdx, setCenterIdx] = useState(0);
   const modalVideoRef = useRef(null);
   const gridRef = useRef(null);
   const touchStartX = useRef(null);
+  const scrollIdleTimer = useRef(null);
 
   const activeReels = (Array.isArray(reels) ? reels : [])
     .filter((r) => r && typeof r.videoUrl === "string" && r.videoUrl.trim())
     .slice(0, 5);
+
+  const useInfiniteMobile = isMobile && activeReels.length >= 2;
+  const displayReels = useInfiniteMobile
+    ? [...activeReels, ...activeReels, ...activeReels]
+    : activeReels;
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(max-width: 640px)");
+    const onChange = (e) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     if (activeReelIdx === null) return undefined;
@@ -55,19 +73,26 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
     };
   }, [activeReelIdx]);
 
+  // Center the initial card in the middle set on mobile for seamless infinite left/right swipe
   useEffect(() => {
     const el = gridRef.current;
-    if (!el || activeReels.length < 3) return;
-    if (typeof window !== "undefined" && window.innerWidth <= 640) {
-      const targetIdx = 1;
-      const card = el.children?.[targetIdx];
+    if (!el || !useInfiniteMobile) {
+      setCenterIdx(0);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const startSlot = activeReels.length + (activeReels.length >= 3 ? 1 : 0);
+      const card = el.children?.[startSlot];
       if (card) {
         const left = card.offsetLeft - (el.clientWidth - card.clientWidth) / 2;
         el.scrollTo({ left: Math.max(0, left), behavior: "auto" });
-        setCenterIdx(targetIdx);
+        setCenterIdx(startSlot);
       }
-    }
-  }, [activeReels.length]);
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [useInfiniteMobile, activeReels.length]);
+
+  if (activeReels.length === 0) return null;
 
   function handleGridScroll() {
     const el = gridRef.current;
@@ -84,9 +109,24 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
       }
     });
     setCenterIdx(bestIdx);
-  }
 
-  if (activeReels.length === 0) return null;
+    if (useInfiniteMobile) {
+      if (scrollIdleTimer.current) window.clearTimeout(scrollIdleTimer.current);
+      scrollIdleTimer.current = window.setTimeout(() => {
+        const count = activeReels.length;
+        if (bestIdx < count || bestIdx >= count * 2) {
+          const normalizedIdx = count + (bestIdx % count);
+          const targetCard = el.children?.[normalizedIdx];
+          if (targetCard) {
+            const left =
+              targetCard.offsetLeft - (el.clientWidth - targetCard.clientWidth) / 2;
+            el.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+            setCenterIdx(normalizedIdx);
+          }
+        }
+      }, 140);
+    }
+  }
 
   function resolveProduct(reel) {
     return (
@@ -120,7 +160,7 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
   const currentYt = currentReel
     ? getYouTubeEmbedUrl(currentReel.videoUrl.trim(), {
         autoplay: true,
-        mute: muted,
+        mute: false,
         loop: true,
         controls: true,
       })
@@ -133,7 +173,8 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
         className="new-arrival-reels-grid"
         onScroll={handleGridScroll}
       >
-        {activeReels.map((reel, idx) => {
+        {displayReels.map((reel, idx) => {
+          const realIdx = useInfiniteMobile ? idx % activeReels.length : idx;
           const url = reel.videoUrl.trim();
           const ytEmbed = getYouTubeEmbedUrl(url, {
             autoplay: true,
@@ -152,7 +193,7 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
                     100,
                 )
               : 0;
-          const key = `${idx}-${url.slice(0, 24)}`;
+          const key = `${idx}-${realIdx}-${url.slice(0, 18)}`;
 
           return (
             <div
@@ -163,20 +204,25 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
                 className="reel-media-wrap"
                 role="button"
                 tabIndex={0}
-                onClick={() => setActiveReelIdx(idx)}
+                onClick={() => setActiveReelIdx(realIdx)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") setActiveReelIdx(idx);
+                  if (e.key === "Enter") setActiveReelIdx(realIdx);
                 }}
                 style={{ cursor: "pointer" }}
               >
                 {ytEmbed ? (
-                  <iframe
-                    className="reel-video"
-                    src={ytEmbed}
-                    title={product?.name || `Video Reel ${idx + 1}`}
-                    allow="autoplay; encrypted-media; picture-in-picture"
-                    style={{ pointerEvents: "none" }}
-                  />
+                  <>
+                    <iframe
+                      className="reel-video"
+                      src={ytEmbed}
+                      title={product?.name || `Video Reel ${realIdx + 1}`}
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      style={{ pointerEvents: "none" }}
+                    />
+                    <span className="reel-tap-play" aria-hidden="true">
+                      ▶
+                    </span>
+                  </>
                 ) : (
                   <video
                     className="reel-video"
@@ -185,6 +231,10 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
                     muted
                     loop
                     playsInline
+                    preload="auto"
+                    onLoadedData={(e) => {
+                      e.currentTarget.play().catch(() => {});
+                    }}
                   />
                 )}
                 {reel.badge?.trim() && (
@@ -192,12 +242,12 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
                 )}
               </div>
 
-              {/* Mobile Floating Center Thumbnail (matches mobile carousel style) */}
+              {/* Mobile Floating Center Product Thumbnail */}
               {product && (
                 <button
                   type="button"
                   className="reel-mobile-float-thumb"
-                  onClick={() => setActiveReelIdx(idx)}
+                  onClick={() => setActiveReelIdx(realIdx)}
                   aria-label={`Open ${product.name} reel`}
                 >
                   <img src={img} alt={product.name} />
@@ -339,6 +389,9 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
                     muted={muted}
                     loop
                     playsInline
+                    onLoadedData={(e) => {
+                      e.currentTarget.play().catch(() => {});
+                    }}
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                   {paused && (
@@ -351,18 +404,20 @@ export default function NewArrivalVideoReels({ reels = [], products = [] }) {
             </div>
 
             <div className="reel-modal-bottom">
-              <div className="reel-modal-controls-row">
-                <button
-                  type="button"
-                  className="reel-modal-mute-btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setMuted((m) => !m);
-                  }}
-                >
-                  {muted ? "🔇 Mute" : "🔊 Sound"}
-                </button>
-              </div>
+              {!currentYt && (
+                <div className="reel-modal-controls-row">
+                  <button
+                    type="button"
+                    className="reel-modal-mute-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMuted((m) => !m);
+                    }}
+                  >
+                    {muted ? "🔇 Mute" : "🔊 Sound"}
+                  </button>
+                </div>
+              )}
 
               {currentProduct && (
                 <div className="reel-modal-product-card">

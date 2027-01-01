@@ -4567,6 +4567,23 @@ iframe {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
+.reel-tap-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #FFFFFF;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
 .reel-product-bar {
   padding: 10px 2px 0;
   display: flex;
