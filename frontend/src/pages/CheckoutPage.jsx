@@ -242,27 +242,51 @@ export default function CheckoutPage() {
     isPhoneValid,
   ]);
 
+  function focusMissingField(fieldId, message) {
+    setError(message);
+    const el = document.getElementById(fieldId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      window.setTimeout(() => el.focus(), 220);
+    }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
+    if (!customer.fullName.trim()) {
+      focusMissingField("fullName", "Please enter your Full Name.");
+      return;
+    }
+
     if (!isPhoneValid) {
-      setError("Please enter a valid 10-digit mobile number to proceed.");
+      focusMissingField("phone", "Please enter a valid 10-digit mobile number to proceed.");
       return;
     }
 
     const emailValue = customer.email.trim();
     if (cp.showEmail !== false && cp.emailRequired && !emailValue) {
-      setError("Please enter your email address.");
+      focusMissingField("email", "Please enter your email address.");
       return;
     }
     if (emailValue && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-      setError("Please enter a valid email address or leave it empty.");
+      focusMissingField("email", "Please enter a valid email address or leave it empty.");
+      return;
+    }
+
+    if (!address.street.trim()) {
+      focusMissingField("street", "Please enter your House / Flat No. & Street Address.");
+      return;
+    }
+
+    if (!address.city.trim()) {
+      focusMissingField("city", "Please enter your City.");
       return;
     }
 
     if (!isPinValid) {
-      setError("Please enter a valid 6-digit PIN code to proceed.");
+      focusMissingField("pincode", "Please enter a valid 6-digit PIN code to proceed.");
       return;
     }
 
@@ -473,12 +497,12 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="shop-layout">
+          <form noValidate onSubmit={handleSubmit} className="shop-layout">
             <div>
-              {/* 1. Customer Contact Details */}
-              <div className="panel">
+              {/* Unified Single Card: Contact + Shipping + Payment */}
+              <div className="panel" style={{ borderRadius: 14 }}>
                 <h2 className="panel-title">{cp.contactHeading || "1. Contact Details"}</h2>
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   <div className="field">
                     <label htmlFor="fullName">{cp.fullNameLabel || "Full Name"}</label>
                     <input
@@ -537,12 +561,11 @@ export default function CheckoutPage() {
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* 2. Shipping Address */}
-              <div className="panel">
+                <hr style={{ border: "none", borderTop: "1px solid #e5ebf3", margin: "22px 0" }} />
+
                 <h2 className="panel-title">{cp.addressHeading || "2. Shipping Address"}</h2>
-                <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   <div className="field">
                     <label htmlFor="street">{cp.streetLabel || "House / Flat No., Building, Street"}</label>
                     <input
@@ -628,7 +651,7 @@ export default function CheckoutPage() {
                       <textarea
                         id="notes"
                         className="textarea"
-                        style={{ minHeight: 80 }}
+                        style={{ minHeight: 74 }}
                         placeholder={cp.notesPlaceholder || "Call before delivery, leave with security, etc."}
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
@@ -636,10 +659,9 @@ export default function CheckoutPage() {
                     </div>
                   )}
                 </div>
-              </div>
 
-              {/* 3. Payment Method */}
-              <div className="panel">
+                <hr style={{ border: "none", borderTop: "1px solid #e5ebf3", margin: "22px 0" }} />
+
                 <div
                   style={{
                     display: "flex",
@@ -940,32 +962,19 @@ export default function CheckoutPage() {
               <button
                 type="submit"
                 className="btn btn-primary btn-block"
-                disabled={submitting || !isPhoneValid || !isPinValid}
+                disabled={submitting}
                 style={{
-                  background:
-                    !isPhoneValid || !isPinValid ? "#142D4E" : "#800020",
-                  borderColor:
-                    !isPhoneValid || !isPinValid ? "#142D4E" : "#800020",
+                  background: "#800020",
+                  borderColor: "#800020",
                   color: "#FFFFFF",
-                  opacity: submitting ? 0.7 : !isPhoneValid || !isPinValid ? 0.9 : 1,
+                  opacity: submitting ? 0.7 : 1,
                 }}
-                title={
-                  !isPhoneValid
-                    ? "Enter 10-digit mobile number to proceed"
-                    : !isPinValid
-                      ? "Enter 6-digit PIN code to proceed"
-                      : undefined
-                }
               >
                 {submitting
                   ? "Placing Order..."
-                  : !isPhoneValid
-                    ? "Enter 10-Digit Mobile Number"
-                    : !isPinValid
-                      ? "Enter 6-Digit PIN Code"
-                      : paymentMethod === "cod"
-                        ? `${cp.codButtonPrefix || "Place COD Order"} (${formatINR(totals.total)})`
-                        : `${cp.onlineButtonPrefix || "Pay"} ${formatINR(totals.total)} Now →`}
+                  : paymentMethod === "cod"
+                    ? `${cp.codButtonPrefix || "Place COD Order"} (${formatINR(totals.total)})`
+                    : `${cp.onlineButtonPrefix || "Pay"} ${formatINR(totals.total)} Now →`}
               </button>
 
               {!isBuyNow && (
