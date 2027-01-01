@@ -4359,7 +4359,11 @@ iframe {
   }
 
   .page-hero {
-    padding: calc(var(--top-offset) + 24px) 0 26px;
+    padding: calc(var(--top-offset) + 12px) 0 14px;
+  }
+
+  .page-hero + .section {
+    padding-top: 18px !important;
   }
 
   .page-title {
