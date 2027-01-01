@@ -187,15 +187,15 @@ export default function CheckoutPage() {
           name: customer.fullName.trim(),
           orderNumber,
           total: Number(activeTotals?.total || 0),
-          items: summaryItems || [],
+          items: checkoutItems || [],
         }),
         keepalive: true,
       }).catch(() => {});
     }
     trackFunnelEvent("order_placed", {
       path: "/checkout",
-      productSlug: summaryItems?.[0]?.slug || "",
-      productName: summaryItems?.[0]?.name || "",
+      productSlug: checkoutItems?.[0]?.slug || "",
+      productName: checkoutItems?.[0]?.name || "",
       value: Number(activeTotals?.total || 0),
     });
     if (isBuyNow) {
