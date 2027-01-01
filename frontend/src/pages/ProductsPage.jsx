@@ -139,7 +139,7 @@ export default function ProductsPage() {
   }
 
   const pageMeta = settings.productsPage || {};
-  const perPage = Number(pageMeta.perPage || 12);
+  const perPage = pageMeta.perPage !== undefined ? Number(pageMeta.perPage) : 12;
   const totalPages =
     perPage > 0 ? Math.max(1, Math.ceil(filteredProducts.length / perPage)) : 1;
   const safePage = Math.min(currentPage, totalPages);
@@ -174,31 +174,34 @@ export default function ProductsPage() {
         <div className="container">
           {!loading && !error && products.length > 0 && (
             <>
-              <div
-                className={`category-pills-bar${(pageMeta.categoryBarStyle || "scroll") === "scroll" ? " scroll-row" : ""}`}
-                role="tablist"
-                aria-label="Filter products by category"
-              >
-                {["All", ...categoryList].map((cat) => {
-                  const active = selectedCategory === cat;
-                  const count = counts[cat] || 0;
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      className={`category-pill${active ? " active" : ""}`}
-                      onClick={() => handleSelect(cat)}
-                    >
-                      <span>{cat}</span>
-                      <span className="category-pill-count">{count}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {pageMeta.showCategories !== false && (
+                <div
+                  className={`category-pills-bar${(pageMeta.categoryBarStyle || "scroll") === "scroll" ? " scroll-row" : ""}`}
+                  role="tablist"
+                  aria-label="Filter products by category"
+                >
+                  {["All", ...categoryList].map((cat) => {
+                    const active = selectedCategory === cat;
+                    const count = counts[cat] || 0;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`category-pill${active ? " active" : ""}`}
+                        onClick={() => handleSelect(cat)}
+                      >
+                        <span>{cat}</span>
+                        <span className="category-pill-count">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
-              <div className="products-toolbar" aria-label="Filter and sort products">
+              {pageMeta.showToolbar !== false && (
+                <div className="products-toolbar" aria-label="Filter and sort products">
                 <div className="products-toolbar-left">
                   <span className="products-toolbar-label">Filter:</span>
                   <select
@@ -268,6 +271,7 @@ export default function ProductsPage() {
                   </span>
                 </div>
               </div>
+              )}
             </>
           )}
 

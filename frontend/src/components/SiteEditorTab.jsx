@@ -127,7 +127,8 @@ const EDITOR_GROUPS = [
   { id: "specials", label: "Home Specials", hint: "Today, Week, Month, New" },
   { id: "story", label: "Story & Routine", hint: "About & steps" },
   { id: "reviews", label: "Formulas & CTA", hint: "Ingredients & CTA banner" },
-  { id: "product", label: "Product Page", hint: "Headings & show/hide" },
+  { id: "shop", label: "Our Products Page", hint: "Header, filter, sort & pages" },
+  { id: "product", label: "Product Page", hint: "Single product headings" },
   { id: "checkout", label: "Checkout Page", hint: "Form, COD, Online & Delivery" },
   { id: "footer", label: "Footer", hint: "Address, phone & social" },
 ];
@@ -2267,12 +2268,11 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         </>
       )}
 
-      {activeGroup === "product" && (
+      {activeGroup === "shop" && (
         <>
-      {/* Shop / Products List Page Header */}
       <SectionCard
-        title='Shop / Products Page Header ("Our Products")'
-        subtitle="Edit or hide the top heading, eyebrow, and subtitle shown on the Products page."
+        title="Our Products Page — Header, Categories, Filter, Sort & Pages"
+        subtitle="Customize everything shown on the /products (Our Products) page."
         enabled={draft.productsPage?.enabled !== false}
         onToggle={() =>
           updateSection("productsPage", {
@@ -2320,7 +2320,7 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         </div>
         <div className="form-grid-2">
           <div className="field">
-            <label htmlFor="se-pp-catstyle">Category Pills Style (Shop Page)</label>
+            <label htmlFor="se-pp-catstyle">Category Pills Style</label>
             <select
               id="se-pp-catstyle"
               className="select"
@@ -2351,8 +2351,44 @@ export default function SiteEditorTab({ products = [], onNotice }) {
             </select>
           </div>
         </div>
-      </SectionCard>
 
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", marginTop: 4 }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={draft.productsPage?.showCategories !== false}
+              onChange={(e) =>
+                updateSection("productsPage", { showCategories: e.target.checked })
+              }
+            />
+            Show Category Pills Bar
+          </label>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13.5, cursor: "pointer" }}>
+            <input
+              type="checkbox"
+              checked={draft.productsPage?.showToolbar !== false}
+              onChange={(e) =>
+                updateSection("productsPage", { showToolbar: e.target.checked })
+              }
+            />
+            Show Filter (Availability, Price) &amp; Sort Bar
+          </label>
+          <a
+            href="/products"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-outline btn-sm"
+            style={{ marginLeft: "auto" }}
+          >
+            Preview Our Products Page ↗
+          </a>
+        </div>
+      </SectionCard>
+        </>
+      )}
+
+      {activeGroup === "product" && (
+        <>
       {/* Product Detail Page Default Headings */}
       <SectionCard
         title="Product Detail Page Headings (All Products Default)"
