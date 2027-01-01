@@ -649,14 +649,15 @@ export default function AdminPage() {
     resetSectionOverride();
   }
 
-  function startEditProduct(product) {
-    setEditingSlug(product.slug);
+  function populateFormFromProduct(product, { isDuplicate = false } = {}) {
+    setListingMode("single");
+    setEditingSlug(isDuplicate ? null : product.slug);
     setNewProduct({
-      name: product.name || "",
+      name: isDuplicate ? `${product.name || ""} (Copy)` : product.name || "",
       price: String(product.price ?? ""),
       originalPrice: String(product.originalPrice ?? ""),
       volume: product.volume || "",
-      sku: product.sku || "",
+      sku: isDuplicate ? (product.sku ? `${product.sku}-COPY` : "") : product.sku || "",
       stock: String(product.stock ?? 50),
       category: productCategories[product.slug] || "",
       tagline: product.tagline || "",
@@ -708,8 +709,20 @@ export default function AdminPage() {
       reviewsTitle: existingOv.reviewsTitle || "",
     });
     setError("");
-    setNotice("");
+    setNotice(
+      isDuplicate
+        ? `Copied "${product.name}" into Add Product form — update Name / SKU / Photo if needed and click Add Product.`
+        : "",
+    );
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function startEditProduct(product) {
+    populateFormFromProduct(product, { isDuplicate: false });
+  }
+
+  function startDuplicateProduct(product) {
+    populateFormFromProduct(product, { isDuplicate: true });
   }
 
   function updatePhoto(index, value) {
@@ -4232,13 +4245,23 @@ export default function AdminPage() {
                           </select>
                         </div>
                         <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
-                          <button
-                            type="button"
-                            className="btn btn-outline btn-sm"
-                            onClick={() => startEditProduct(p)}
-                          >
-                            Edit
-                          </button>
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              onClick={() => startEditProduct(p)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              title="Copy all details of this product to add a similar product quickly"
+                              onClick={() => startDuplicateProduct(p)}
+                            >
+                              Duplicate
+                            </button>
+                          </div>
                           <button
                             type="button"
                             className="remove-link"
