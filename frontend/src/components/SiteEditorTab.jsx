@@ -75,6 +75,9 @@ function compressReviewPhoto(file, maxSize = 480, quality = 0.72) {
 }
 
 function SectionCard({ title, subtitle, enabled, onToggle, children }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const showBody = enabled !== false && !collapsed;
+
   return (
     <div className="panel" style={{ padding: 20 }}>
       <div
@@ -84,13 +87,18 @@ function SectionCard({ title, subtitle, enabled, onToggle, children }) {
           alignItems: "flex-start",
           gap: 12,
           flexWrap: "wrap",
-          marginBottom: enabled === false ? 0 : 16,
-          paddingBottom: enabled === false ? 0 : 12,
-          borderBottom: enabled === false ? "none" : "1px solid var(--line)",
+          marginBottom: showBody ? 16 : 0,
+          paddingBottom: showBody ? 12 : 0,
+          borderBottom: showBody ? "1px solid var(--line)" : "none",
         }}
       >
-        <div>
-          <h3 className="panel-title" style={{ marginBottom: 4, fontSize: 18 }}>
+        <div
+          style={{ cursor: enabled === false ? "default" : "pointer", flex: 1, minWidth: 200 }}
+          onClick={() => {
+            if (enabled !== false) setCollapsed((c) => !c);
+          }}
+        >
+          <h3 className="panel-title" style={{ marginBottom: 4, fontSize: 17 }}>
             {title}
           </h3>
           {subtitle && (
@@ -100,19 +108,32 @@ function SectionCard({ title, subtitle, enabled, onToggle, children }) {
           )}
         </div>
 
-        {typeof onToggle === "function" && (
-          <button
-            type="button"
-            onClick={onToggle}
-            className={`btn btn-sm ${enabled ? "btn-primary" : "btn-outline"}`}
-            style={{ minWidth: 118 }}
-          >
-            {enabled ? "Visible ✓" : "Hidden (Removed)"}
-          </button>
-        )}
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {enabled !== false && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ padding: "5px 10px", fontSize: 11.5 }}
+              onClick={() => setCollapsed((c) => !c)}
+              title={collapsed ? "Expand section" : "Collapse section"}
+            >
+              {collapsed ? "▸ Open" : "▾ Collapse"}
+            </button>
+          )}
+          {typeof onToggle === "function" && (
+            <button
+              type="button"
+              onClick={onToggle}
+              className={`btn btn-sm ${enabled ? "btn-primary" : "btn-outline"}`}
+              style={{ minWidth: 114 }}
+            >
+              {enabled ? "Visible ✓" : "Hidden (Removed)"}
+            </button>
+          )}
+        </div>
       </div>
 
-      {enabled !== false && (
+      {showBody && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {children}
         </div>
@@ -122,15 +143,15 @@ function SectionCard({ title, subtitle, enabled, onToggle, children }) {
 }
 
 const EDITOR_GROUPS = [
-  { id: "topbar", label: "Top Bars", hint: "Top strip, banner, ticker" },
-  { id: "hero", label: "Hero & Trust", hint: "Banner & badges" },
-  { id: "specials", label: "Home Specials", hint: "Today, Week, Month, New" },
-  { id: "story", label: "Story & Routine", hint: "About & steps" },
-  { id: "reviews", label: "Formulas & CTA", hint: "Ingredients & CTA banner" },
-  { id: "shop", label: "Our Products Page", hint: "Header, filter, sort & pages" },
-  { id: "product", label: "Product Page", hint: "Single product headings" },
-  { id: "checkout", label: "Checkout Page", hint: "Form, COD, Online & Delivery" },
-  { id: "footer", label: "Footer", hint: "Address, phone & social" },
+  { id: "topbar", label: "1. Top Bars", hint: "Top strip, banner, ticker" },
+  { id: "hero", label: "2. Hero & Trust", hint: "Banner & badges" },
+  { id: "specials", label: "3. Home Specials", hint: "Today, Week, Month, New" },
+  { id: "story", label: "4. Story & Routine", hint: "About & steps" },
+  { id: "reviews", label: "5. Formulas & CTA", hint: "Ingredients & CTA banner" },
+  { id: "shop", label: "6. Our Products Page", hint: "Header, filter, sort & pages" },
+  { id: "product", label: "7. Product Page", hint: "Single product headings" },
+  { id: "checkout", label: "8. Checkout Page", hint: "Form, COD, Online & Delivery" },
+  { id: "footer", label: "9. Footer", hint: "Address, phone & social" },
 ];
 
 export default function SiteEditorTab({ products = [], onNotice }) {
@@ -1114,12 +1135,27 @@ export default function SiteEditorTab({ products = [], onNotice }) {
         }}
       >
         <div>
-          <strong style={{ fontSize: 15 }}>
+          <strong style={{ fontSize: 15, color: "#142D4E" }}>
             Website Content &amp; Banner Editor
           </strong>
-          <p className="form-note" style={{ margin: 0 }}>
-            Edit any text or click <strong>Visible / Hidden</strong> to remove any banner or section.
-            {dirty ? " (Unsaved changes)" : ""}
+          {dirty && (
+            <span
+              style={{
+                marginLeft: 8,
+                background: "#fdf2f4",
+                color: "#800020",
+                border: "1px solid #800020",
+                fontSize: 11,
+                fontWeight: 700,
+                padding: "2px 8px",
+                borderRadius: 999,
+              }}
+            >
+              ● Unsaved changes
+            </span>
+          )}
+          <p className="form-note" style={{ margin: "2px 0 0" }}>
+            Select a section on the left, edit text or toggle <strong>Visible / Hidden</strong>, then click <strong>Save All Changes</strong>.
           </p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -1141,9 +1177,14 @@ export default function SiteEditorTab({ products = [], onNotice }) {
           <button
             type="button"
             className="btn btn-primary btn-sm"
+            style={
+              dirty
+                ? { background: "#800020", borderColor: "#800020", color: "#FFFFFF" }
+                : undefined
+            }
             onClick={handleSave}
           >
-            Save All Changes
+            {dirty ? "Save All Changes ●" : "Save All Changes"}
           </button>
         </div>
       </div>
