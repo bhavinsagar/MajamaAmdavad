@@ -20,6 +20,9 @@ export default function ProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState(
     () => searchParams.get("category") || "All",
   );
+  const [availabilityFilter, setAvailabilityFilter] = useState("all");
+  const [priceFilter, setPriceFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("featured");
 
   useEffect(() => {
     let mounted = true;
@@ -68,25 +71,61 @@ export default function ProductsPage() {
   }, [products, categoryMap]);
 
   const filteredProducts = useMemo(() => {
-    const base =
+    let base =
       selectedCategory === "All"
         ? products
         : products.filter(
             (p) => getProductCategory(p, categoryMap) === selectedCategory,
           );
+
     const groupedSets = (settings.catalogGroups || []).filter(
       (g) => g && g.displayMode === "grouped" && Array.isArray(g.variants) && g.variants.length > 1,
     );
-    if (groupedSets.length === 0) return base;
-    const seenGroups = new Set();
-    return base.filter((p) => {
-      const grp = groupedSets.find((g) => g.variants.some((v) => v.slug === p.slug));
-      if (!grp) return true;
-      if (seenGroups.has(grp.id)) return false;
-      seenGroups.add(grp.id);
-      return true;
-    });
-  }, [products, selectedCategory, categoryMap, settings.catalogGroups]);
+    if (groupedSets.length > 0) {
+      const seenGroups = new Set();
+      base = base.filter((p) => {
+        const grp = groupedSets.find((g) => g.variants.some((v) => v.slug === p.slug));
+        if (!grp) return true;
+        if (seenGroups.has(grp.id)) return false;
+        seenGroups.add(grp.id);
+        return true;
+      });
+    }
+
+    if (availabilityFilter === "in_stock") {
+      base = base.filter((p) => Number(p.stock ?? 1) > 0);
+    } else if (availabilityFilter === "out_of_stock") {
+      base = base.filter((p) => Number(p.stock ?? 1) <= 0);
+    }
+
+    if (priceFilter === "under_500") {
+      base = base.filter((p) => Number(p.price) < 500);
+    } else if (priceFilter === "500_1000") {
+      base = base.filter((p) => Number(p.price) >= 500 && Number(p.price) <= 1000);
+    } else if (priceFilter === "above_1000") {
+      base = base.filter((p) => Number(p.price) > 1000);
+    }
+
+    const sorted = [...base];
+    if (sortBy === "az") {
+      sorted.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    } else if (sortBy === "za") {
+      sorted.sort((a, b) => (b.name || "").localeCompare(a.name || ""));
+    } else if (sortBy === "price_asc") {
+      sorted.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (sortBy === "price_desc") {
+      sorted.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    }
+    return sorted;
+  }, [
+    products,
+    selectedCategory,
+    categoryMap,
+    settings.catalogGroups,
+    availabilityFilter,
+    priceFilter,
+    sortBy,
+  ]);
 
   function handleSelect(cat) {
     setSelectedCategory(cat);
@@ -118,29 +157,92 @@ export default function ProductsPage() {
       <section className="section">
         <div className="container">
           {!loading && !error && products.length > 0 && (
-            <div
-              className="category-pills-bar"
-              role="tablist"
-              aria-label="Filter products by category"
-            >
-              {["All", ...categoryList].map((cat) => {
-                const active = selectedCategory === cat;
-                const count = counts[cat] || 0;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    className={`category-pill${active ? " active" : ""}`}
-                    onClick={() => handleSelect(cat)}
+            <>
+              <div
+                className="category-pills-bar"
+                role="tablist"
+                aria-label="Filter products by category"
+              >
+                {["All", ...categoryList].map((cat) => {
+                  const active = selectedCategory === cat;
+                  const count = counts[cat] || 0;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`category-pill${active ? " active" : ""}`}
+                      onClick={() => handleSelect(cat)}
+                    >
+                      <span>{cat}</span>
+                      <span className="category-pill-count">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="products-toolbar" aria-label="Filter and sort products">
+                <div className="products-toolbar-left">
+                  <span className="products-toolbar-label">Filter:</span>
+                  <select
+                    className="products-toolbar-select"
+                    aria-label="Filter by availability"
+                    value={availabilityFilter}
+                    onChange={(e) => setAvailabilityFilter(e.target.value)}
                   >
-                    <span>{cat}</span>
-                    <span className="category-pill-count">{count}</span>
-                  </button>
-                );
-              })}
-            </div>
+                    <option value="all">Availability</option>
+                    <option value="in_stock">In Stock</option>
+                    <option value="out_of_stock">Out of Stock</option>
+                  </select>
+                  <select
+                    className="products-toolbar-select"
+                    aria-label="Filter by price"
+                    value={priceFilter}
+                    onChange={(e) => setPriceFilter(e.target.value)}
+                  >
+                    <option value="all">Price</option>
+                    <option value="under_500">Under ₹500</option>
+                    <option value="500_1000">₹500 – ₹1,000</option>
+                    <option value="above_1000">Above ₹1,000</option>
+                  </select>
+                  {(availabilityFilter !== "all" || priceFilter !== "all") && (
+                    <button
+                      type="button"
+                      className="products-toolbar-clear"
+                      onClick={() => {
+                        setAvailabilityFilter("all");
+                        setPriceFilter("all");
+                      }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                <div className="products-toolbar-right">
+                  <label htmlFor="products-sort" className="products-toolbar-label">
+                    Sort by:
+                  </label>
+                  <select
+                    id="products-sort"
+                    className="products-toolbar-select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="az">Alphabetically, A-Z</option>
+                    <option value="za">Alphabetically, Z-A</option>
+                    <option value="price_asc">Price, low to high</option>
+                    <option value="price_desc">Price, high to low</option>
+                  </select>
+                  <span className="products-toolbar-count">
+                    {filteredProducts.length}{" "}
+                    {filteredProducts.length === 1 ? "product" : "products"}
+                  </span>
+                </div>
+              </div>
+            </>
           )}
 
           {loading ? (
