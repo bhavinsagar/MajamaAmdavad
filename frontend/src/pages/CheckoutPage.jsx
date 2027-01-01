@@ -167,7 +167,7 @@ export default function CheckoutPage() {
   }
 
   function finishOrder(orderNumber) {
-    const fullAddr = [address.line1, address.line2].filter(Boolean).join(", ");
+    const fullAddr = [address.street, address.landmark].filter(Boolean).join(", ");
     identifyVisitorProfile({
       name: customer.fullName,
       phone: customer.phone,
@@ -186,7 +186,7 @@ export default function CheckoutPage() {
           email: customer.email.trim(),
           name: customer.fullName.trim(),
           orderNumber,
-          total: Number(activeTotals?.total || 0),
+          total: Number(totals?.total || 0),
           items: checkoutItems || [],
         }),
         keepalive: true,
@@ -196,7 +196,7 @@ export default function CheckoutPage() {
       path: "/checkout",
       productSlug: checkoutItems?.[0]?.slug || "",
       productName: checkoutItems?.[0]?.name || "",
-      value: Number(activeTotals?.total || 0),
+      value: Number(totals?.total || 0),
     });
     if (isBuyNow) {
       clearBuyNow();
@@ -217,7 +217,7 @@ export default function CheckoutPage() {
       return undefined;
     }
     const timer = window.setTimeout(() => {
-      const fullAddr = [address.line1, address.line2].filter(Boolean).join(", ");
+      const fullAddr = [address.street, address.landmark].filter(Boolean).join(", ");
       identifyVisitorProfile({
         name: customer.fullName,
         phone: customer.phone,
